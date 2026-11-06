@@ -1,0 +1,42 @@
+using Microsoft.EntityFrameworkCore;
+using SaaS.Api.Models;
+
+namespace SaaS.Api.Data;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<ShopProduct> Products => Set<ShopProduct>();
+    public DbSet<ShopOrder> Orders => Set<ShopOrder>();
+    public DbSet<ShopOrderItem> OrderItems => Set<ShopOrderItem>();
+    public DbSet<BookingService> Services => Set<BookingService>();
+    public DbSet<BookingEmployee> Employees => Set<BookingEmployee>();
+    public DbSet<BookingWorkingHour> WorkingHours => Set<BookingWorkingHour>();
+    public DbSet<BookingTimeOff> TimeOff => Set<BookingTimeOff>();
+    public DbSet<BookingAppointment> Appointments => Set<BookingAppointment>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Company>().HasIndex(x => x.Slug).IsUnique();
+        b.Entity<AppUser>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<AppUser>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ShopProduct>().HasIndex(x => new { x.CompanyId, x.IsActive });
+        b.Entity<ShopProduct>().Property(x => x.Price).HasPrecision(12, 2);
+        b.Entity<ShopOrder>().Property(x => x.Total).HasPrecision(12, 2);
+        b.Entity<ShopOrder>().HasMany(x => x.Items).WithOne(x => x.ShopOrder).HasForeignKey(x => x.ShopOrderId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ShopOrderItem>().Property(x => x.UnitPrice).HasPrecision(12, 2);
+        b.Entity<ShopOrder>().HasIndex(x => new { x.CompanyId, x.CreatedAtUtc });
+        b.Entity<BookingService>().Property(x => x.Price).HasPrecision(12, 2);
+        b.Entity<BookingWorkingHour>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.DayOfWeek });
+        b.Entity<BookingTimeOff>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartUtc });
+        b.Entity<BookingAppointment>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartUtc });
+        b.Entity<ShopOrderItem>().HasIndex(x => x.CompanyId);
+        b.Entity<BookingService>().HasIndex(x => x.CompanyId);
+        b.Entity<BookingEmployee>().HasIndex(x => x.CompanyId);
+        b.Entity<Company>().Property(x => x.Type).HasConversion<string>();
+        b.Entity<AppUser>().Property(x => x.Role).HasConversion<string>();
+        b.Entity<ShopOrder>().Property(x => x.Status).HasConversion<string>();
+        b.Entity<BookingAppointment>().Property(x => x.Status).HasConversion<string>();
+    }
+}

@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: saas
+      POSTGRES_USER: saas
+      POSTGRES_PASSWORD: development_only
+    ports:
+      - "5433:5432"
+    volumes:
+      - saas_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saas -d saas"]
+      interval: 5s
+      retries: 10
+  api:
+    build:
+      context: ./backend/SaaS.Api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=saas;Username=saas;Password=development_only"
+      Jwt__Secret: "${JWT_SECRET:?Postavite JWT_SECRET u .env}"
+      Seed__SuperAdminEmail: "${SUPERADMIN_EMAIL:?Postavite SUPERADMIN_EMAIL u .env}"
+      Seed__SuperAdminPassword: "${SUPERADMIN_PASSWORD:?Postavite SUPERADMIN_PASSWORD u .env}"
+      Cors__Origins__0: "http://localhost:4200"
+      Cors__Origins__1: "http://localhost:4201"
+      Cors__Origins__2: "http://localhost:4202"
+    ports:
+      - "5080:8080"
+volumes:
+  saas_pg:

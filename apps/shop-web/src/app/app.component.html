@@ -1,0 +1,69 @@
+<header class="topbar">
+  <div class="brand"><i>◈</i> {{company}}</div>
+  <div class="row"><button class="btn secondary small" (click)="openStore()">Prodavnica</button><button class="btn secondary small" (click)="openAdmin()">Administracija</button></div>
+</header>
+<main class="page stack">
+  <p class="error" *ngIf="error">{{error}}</p><p class="success" *ngIf="notice">{{notice}}</p>
+  <ng-container *ngIf="mode==='store'">
+    <div class="hero"><h1>Dobro došli u {{company}}</h1><p>Jednostavna kupovina, sigurno naručivanje i plaćanje pouzećem.</p></div>
+    <div class="heading"><div><h2>Naša ponuda</h2><p>Odaberite proizvode koji vam se sviđaju.</p></div><span class="tag">{{cartCount}} u korpi</span></div>
+    <div class="product-grid">
+      <article class="panel product" *ngFor="let p of products">
+        <img *ngIf="p.imageUrl" [src]="p.imageUrl" [alt]="p.name" loading="lazy" referrerpolicy="no-referrer">
+        <div *ngIf="!p.imageUrl" style="height:170px;display:grid;place-items:center;background:#e8effa;font-size:44px">🛍️</div>
+        <div class="body stack"><h3>{{p.name}}</h3><p class="muted" style="font-size:13px">{{p.description}}</p>
+          <div class="row" style="justify-content:space-between"><span class="price">{{p.price | number:'1.2-2'}} KM</span><button class="btn small" (click)="add(p)">+ Dodaj</button></div>
+          <div *ngIf="quantity(p)>0" class="row"><button class="btn secondary small" (click)="remove(p)">−</button><strong>{{quantity(p)}}</strong><button class="btn secondary small" (click)="add(p)">+</button></div>
+        </div>
+      </article>
+    </div>
+    <div *ngIf="products.length===0" class="panel empty">Trenutno nema proizvoda.</div>
+    <form class="panel" (ngSubmit)="placeOrder()" style="max-width:720px;width:100%">
+      <div class="heading"><div><h2>Vaša narudžba</h2><p>Platite prilikom preuzimanja.</p></div><span class="price">{{total | number:'1.2-2'}} KM</span></div>
+      <div class="stack" style="margin-bottom:22px"><div *ngFor="let p of products"><div class="row" *ngIf="quantity(p)>0" style="justify-content:space-between"><span>{{p.name}} × {{quantity(p)}}</span><strong>{{p.price*quantity(p) | number:'1.2-2'}} KM</strong></div></div></div>
+      <div class="two"><div class="field"><label>Ime i prezime</label><input [(ngModel)]="checkout.customerName" name="customerName" required></div>
+      <div class="field"><label>Telefon</label><input [(ngModel)]="checkout.customerPhone" name="customerPhone" type="tel" required></div></div>
+      <div class="field"><label>Adresa za dostavu</label><input [(ngModel)]="checkout.address" name="address" required></div>
+      <div class="field"><label>Napomena (opcionalno)</label><textarea [(ngModel)]="checkout.note" name="note"></textarea></div>
+      <button class="btn" [disabled]="busy||cartCount===0">{{busy?'Slanje...':'Naruči – plaćanje pouzećem'}}</button>
+    </form>
+  </ng-container>
+  <ng-container *ngIf="mode==='admin'">
+    <div class="heading"><div><h1>Administracija prodavnice</h1><p>Upravljanje proizvodima i narudžbama.</p></div><button class="btn secondary" *ngIf="adminLogged" (click)="logout()">Odjava</button></div>
+    <form class="panel login-card" *ngIf="!adminLogged" (ngSubmit)="login()">
+      <h2 style="margin-bottom:18px">Prijava administratora</h2>
+      <div class="field"><label>Email</label><input type="email" [(ngModel)]="email" name="email" required></div>
+      <div class="field"><label>Lozinka</label><input type="password" [(ngModel)]="password" name="password" required></div>
+      <button class="btn" [disabled]="busy">Prijavi se</button>
+    </form>
+    <ng-container *ngIf="adminLogged">
+      <div class="two">
+        <form class="panel" (ngSubmit)="saveProduct()">
+          <h2 style="margin-bottom:20px">{{editId?'Uredi proizvod':'Dodaj proizvod'}}</h2>
+          <div class="field"><label>Naziv</label><input [(ngModel)]="draft.name" name="name" required></div>
+          <div class="field"><label>Opis</label><textarea [(ngModel)]="draft.description" name="description"></textarea></div>
+          <div class="field"><label>Cijena (KM)</label><input type="number" min="0" step="0.01" [(ngModel)]="draft.price" name="price" required></div>
+          <div class="field"><label>URL slike (Cloudinary HTTPS)</label><input [(ngModel)]="draft.imageUrl" name="imageUrl" placeholder="https://res.cloudinary.com/..."></div>
+          <div class="field"><label>Ili postavi sliku (Cloudinary)</label><input type="file" accept="image/*" (change)="uploadImage($event)"><span class="muted">{{uploading?'Postavljanje slike...':'Konfiguriši unsigned preset u config.ts'}}</span></div>
+          <div class="field"><label><input type="checkbox" [(ngModel)]="draft.isActive" name="isActive" style="width:auto"> Proizvod je aktivan</label></div>
+          <div class="row"><button class="btn" [disabled]="busy||uploading">{{editId?'Sačuvaj izmjene':'Dodaj proizvod'}}</button><button type="button" class="btn secondary" (click)="resetDraft()">Očisti</button></div>
+        </form>
+        <div class="panel"><h2 style="margin-bottom:20px">Proizvodi ({{adminProducts.length}})</h2>
+          <div class="stack"><div class="row" style="justify-content:space-between;border-bottom:1px solid #e6edf4;padding-bottom:12px" *ngFor="let p of adminProducts">
+            <div><strong>{{p.name}}</strong><p class="muted">{{p.price | number:'1.2-2'}} KM · {{p.isActive?'Aktivan':'Sakriven'}}</p></div>
+            <div class="row"><button class="btn secondary small" (click)="edit(p)">Uredi</button><button *ngIf="p.isActive" class="btn danger small" (click)="disableProduct(p)">Sakrij</button></div></div></div>
+          <p *ngIf="!adminProducts.length" class="empty">Nema proizvoda.</p>
+        </div>
+      </div>
+      <div class="panel"><div class="heading"><div><h2>Narudžbe</h2><p>Nove, poslane, završene i otkazane.</p></div><button class="btn secondary small" (click)="loadAdmin()">Osvježi</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Datum</th><th>Kupac</th><th>Adresa</th><th>Proizvodi</th><th>Ukupno</th><th>Status</th></tr></thead>
+          <tbody><tr *ngFor="let o of orders"><td>{{o.createdAtUtc|date:'dd.MM.yyyy HH:mm'}}</td><td>{{o.customerName}}<p class="muted">{{o.customerPhone}}</p></td><td>{{o.address}}</td>
+            <td><div *ngFor="let i of o.items">{{i.productName}} × {{i.quantity}}</div><small *ngIf="o.note">{{o.note}}</small></td>
+            <td><strong>{{o.total|number:'1.2-2'}} KM</strong></td><td><select [ngModel]="o.status" (ngModelChange)="setStatus(o,$event)" [ngModelOptions]="{standalone:true}">
+              <option value="New">Nova</option><option value="Shipped">Poslano</option><option value="Completed">Završeno</option><option value="Cancelled">Otkazano</option></select></td></tr></tbody></table>
+        <p *ngIf="!orders.length" class="empty">Još nema narudžbi.</p></div>
+      </div>
+    </ng-container>
+  </ng-container>
+  <p class="footer">{{company}} · Cijene u konvertibilnim markama (KM)</p>
+</main>

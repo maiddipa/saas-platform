@@ -1,0 +1,44 @@
+### Provjera API-ja
+GET http://localhost:5080/health
+
+### Prijava (zamijeniti podacima iz .env)
+POST http://localhost:5080/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@example.com","password":"YOUR_PASSWORD"}
+
+### Popis firmi (unesite Bearer token nakon prijave)
+GET http://localhost:5080/api/superadmin/companies
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+
+### Kreiranje shop firme
+POST http://localhost:5080/api/superadmin/companies
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+Content-Type: application/json
+
+{"name":"Silk Shop","slug":"silk-shop","type":"Shop","domain":null,"timeZoneId":"Europe/Sarajevo"}
+
+### Kreiranje booking firme
+POST http://localhost:5080/api/superadmin/companies
+Authorization: Bearer YOUR_SUPERADMIN_TOKEN
+Content-Type: application/json
+
+{"name":"Dr. Strukan","slug":"dr-strukan","type":"Booking","domain":null,"timeZoneId":"Europe/Sarajevo"}
+
+### Javni Shop proizvodi
+GET http://localhost:5080/api/public/silk-shop/shop/products
+
+### Javni termini - usluge
+GET http://localhost:5080/api/public/dr-strukan/booking/services
+
+### Javni termini - radnici
+GET http://localhost:5080/api/public/dr-strukan/booking/employees
+
+### Slobodni termini (zamijeniti ID-ove i datum)
+GET http://localhost:5080/api/public/dr-strukan/booking/availability?serviceId=SERVICE_GUID&employeeId=EMPLOYEE_GUID&date=2026-11-02
+
+### Zakazivanje (u UTC, ISO 8601 sa Z)
+POST http://localhost:5080/api/public/dr-strukan/booking/appointments
+Content-Type: application/json
+
+{"serviceId":"SERVICE_GUID","employeeId":"EMPLOYEE_GUID","startUtc":"2026-11-02T09:00:00Z","customerName":"Test Klijent","customerPhone":"061123456","customerEmail":"test@example.com"}

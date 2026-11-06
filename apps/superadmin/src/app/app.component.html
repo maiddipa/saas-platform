@@ -1,0 +1,52 @@
+<header class="topbar">
+  <div class="brand"><i>✦</i> Platforma <span class="muted">/ Super Admin</span></div>
+  <button *ngIf="loggedIn" class="btn secondary small" (click)="logout()">Odjava</button>
+</header>
+<div *ngIf="!loggedIn" class="login-shell">
+  <form class="panel login-card" (ngSubmit)="login()">
+    <h1>Dobro došli nazad</h1><p class="muted">Prijavite se za upravljanje firmama.</p>
+    <div class="field"><label>Email</label><input type="email" [(ngModel)]="email" name="email" required autocomplete="username"></div>
+    <div class="field"><label>Lozinka</label><input type="password" [(ngModel)]="password" name="password" required autocomplete="current-password"></div>
+    <p *ngIf="error" class="error" style="margin-bottom:14px">{{error}}</p>
+    <button class="btn" [disabled]="busy">{{busy ? 'Prijavljivanje...' : 'Prijavi se'}}</button>
+  </form>
+</div>
+<main *ngIf="loggedIn" class="page stack">
+  <div class="heading"><div><h1>Kontrolna ploča</h1><p>Centralni pregled svih firmi i njihovih webova.</p></div>
+    <button class="btn secondary" (click)="refresh()">↻ Osvježi</button></div>
+  <p *ngIf="error" class="error">{{error}}</p><p *ngIf="notice" class="success">{{notice}}</p>
+  <div class="grid">
+    <div class="panel metric"><strong>{{stats.companies}}</strong><span>Ukupno firmi</span></div>
+    <div class="panel metric"><strong>{{stats.active}}</strong><span>Aktivne firme</span></div>
+    <div class="panel metric"><strong>{{stats.shops}} / {{stats.bookings}}</strong><span>Shop / Termini</span></div>
+  </div>
+  <div class="panel">
+    <div class="heading"><div><h2>Firme</h2><p>Svaka firma ima vlastiti Angular web, ali zajednički API.</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Firma</th><th>Slug</th><th>Vrsta</th><th>Domena</th><th>Status</th><th>Akcija</th></tr></thead>
+    <tbody><tr *ngFor="let co of companies"><td><strong>{{co.name}}</strong></td><td>{{co.slug}}</td><td>{{co.type === 'Shop' ? 'Shop' : 'Termini'}}</td>
+      <td>{{co.domain || '—'}}</td><td><span class="tag" [class.off]="!co.isActive">{{co.isActive ? 'Aktivna' : 'Neaktivna'}}</span></td>
+      <td><button class="btn small secondary" (click)="toggle(co)">{{co.isActive ? 'Deaktiviraj' : 'Aktiviraj'}}</button></td></tr></tbody></table>
+    <p *ngIf="companies.length===0" class="empty">Još nema firmi. Kreirajte prvu ispod.</p></div>
+  </div>
+  <div class="two">
+    <form class="panel" (ngSubmit)="createCompany()">
+      <h2 style="margin-bottom:20px">Nova firma</h2>
+      <div class="field"><label>Naziv firme</label><input [(ngModel)]="company.name" name="name" required placeholder="npr. Frizerski salon Alma"></div>
+      <div class="field"><label>Slug firme (jedinstven)</label><input [(ngModel)]="company.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="salon-alma"></div>
+      <div class="field"><label>Vrsta aplikacije</label><select [(ngModel)]="company.type" name="type"><option value="Shop">Internet prodavnica</option><option value="Booking">Zakazivanje termina</option></select></div>
+      <div class="field"><label>Domena (opcionalno)</label><input [(ngModel)]="company.domain" name="domain" placeholder="salon-alma.ba"></div>
+      <div class="field"><label>Vremenska zona</label><input [(ngModel)]="company.timeZoneId" name="tz" required></div>
+      <button class="btn" [disabled]="busy">Kreiraj firmu</button>
+    </form>
+    <form class="panel" (ngSubmit)="createAdmin()">
+      <h2 style="margin-bottom:20px">Dodaj administratora</h2>
+      <div class="field"><label>Firma</label><select [(ngModel)]="selectedCompanyId" name="companyId" required>
+        <option value="">Odaberi firmu</option><option *ngFor="let co of companies" [value]="co.id">{{co.name}}</option></select></div>
+      <div class="field"><label>Email administratora</label><input type="email" [(ngModel)]="adminEmail" name="adminEmail" required placeholder="admin@firma.ba"></div>
+      <div class="field"><label>Početna lozinka (12+ znakova)</label><input type="password" [(ngModel)]="adminPassword" name="adminPassword" minlength="12" required autocomplete="new-password"></div>
+      <p class="muted" style="font-size:13px;margin-bottom:20px">Administrator će pristupati samo podacima odabrane firme.</p>
+      <button class="btn" [disabled]="busy || !selectedCompanyId">Dodaj administratora</button>
+    </form>
+  </div>
+  <p class="footer">SaaS Platforma · Super Admin · Sva prava zadržana</p>
+</main>

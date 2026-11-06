@@ -1,0 +1,118 @@
+namespace SaaS.Api.Models;
+
+public enum CompanyType { Shop, Booking }
+public enum UserRole { SuperAdmin, CompanyAdmin }
+public enum OrderStatus { New, Shipped, Completed, Cancelled }
+public enum AppointmentStatus { Confirmed, Cancelled }
+
+public sealed class Company
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Name { get; set; }
+    public required string Slug { get; set; }
+    public CompanyType Type { get; set; }
+    public string? Domain { get; set; }
+    public string TimeZoneId { get; set; } = "Europe/Sarajevo";
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class AppUser
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Email { get; set; }
+    public required string PasswordHash { get; set; }
+    public UserRole Role { get; set; }
+    public Guid? CompanyId { get; set; }
+    public Company? Company { get; set; }
+}
+
+public sealed class ShopProduct
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public required string Name { get; set; }
+    public string Description { get; set; } = "";
+    public decimal Price { get; set; }
+    public string? ImageUrl { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class ShopOrder
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public required string CustomerName { get; set; }
+    public required string CustomerPhone { get; set; }
+    public required string Address { get; set; }
+    public string? Note { get; set; }
+    public decimal Total { get; set; }
+    public OrderStatus Status { get; set; } = OrderStatus.New;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public List<ShopOrderItem> Items { get; set; } = [];
+}
+
+public sealed class ShopOrderItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public Guid ShopOrderId { get; set; }
+    public ShopOrder? ShopOrder { get; set; }
+    public Guid ProductId { get; set; }
+    public required string ProductName { get; set; }
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+}
+
+public sealed class BookingService
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public required string Name { get; set; }
+    public int DurationMinutes { get; set; } = 30;
+    public decimal Price { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class BookingEmployee
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public required string Name { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+// DayOfWeek: pon=1, uto=2, ..., ned=0 (.NET DayOfWeek).
+public sealed class BookingWorkingHour
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public DayOfWeek DayOfWeek { get; set; }
+    public TimeOnly Start { get; set; }
+    public TimeOnly End { get; set; }
+}
+
+public sealed class BookingTimeOff
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public DateTime StartUtc { get; set; }
+    public DateTime EndUtc { get; set; }
+}
+
+public sealed class BookingAppointment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public Guid ServiceId { get; set; }
+    public required string CustomerName { get; set; }
+    public required string CustomerPhone { get; set; }
+    public string? CustomerEmail { get; set; }
+    public DateTime StartUtc { get; set; }
+    public DateTime EndUtc { get; set; }
+    public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
