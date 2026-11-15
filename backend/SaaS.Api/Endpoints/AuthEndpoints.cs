@@ -66,6 +66,34 @@ public static class AuthEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(company);
         });
+        admin.MapGet("/companies/{id:guid}/admins", async (Guid id, AppDbContext db) =>
+        {
+            if (!await db.Companies.AnyAsync(c => c.Id == id)) return Results.NotFound();
+            var users = await db.Users.AsNoTracking()
+                .Where(u => u.CompanyId == id && u.Role == UserRole.CompanyAdmin)
+                .OrderBy(u => u.Email)
+                .Select(u => new { u.Id, u.Email, u.CompanyId })
+                .ToListAsync();
+            return Results.Ok(users);
+        });
+        admin.MapPatch("/companies/{id:guid}/admins/{userId:guid}", async (Guid id, Guid userId, EditAdminRequest req, AppDbContext db) =>
+        {
+            var user = await db.Users.FirstOrDefaultAsync(u =>
+                u.Id == userId && u.CompanyId == id && u.Role == UserRole.CompanyAdmin);
+            if (user is null) return Results.NotFound();
+            var email = req.Email?.Trim().ToLowerInvariant() ?? "";
+            if (email.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(email, out _))
+                return Results.BadRequest(new { error = "Unesite ispravnu email adresu." });
+            if (await db.Users.AnyAsync(u => u.Email == email && u.Id != userId))
+                return Results.Conflict(new { error = "Email već koristi drugi korisnik." });
+            if (req.Password is { Length: > 0 and < 12 })
+                return Results.BadRequest(new { error = "Nova lozinka mora imati najmanje 12 znakova." });
+            user.Email = email;
+            if (!string.IsNullOrEmpty(req.Password))
+                user.PasswordHash = Security.HashPassword(user, req.Password);
+            await db.SaveChangesAsync();
+            return Results.Ok(new { user.Id, user.Email, user.CompanyId });
+        });
         admin.MapPost("/companies/{id:guid}/admins", async (Guid id, UserRequest req, AppDbContext db) =>
         {
             if (!await db.Companies.AnyAsync(c => c.Id == id)) return Results.NotFound();
@@ -80,5 +108,6 @@ public static class AuthEndpoints
             return Results.Created($"/api/superadmin/companies/{id}/admins", new { user.Id, user.Email, user.CompanyId });
         });
     }
+    public record EditAdminRequest(string Email, string? Password);
     public record StatusRequest(bool IsActive);
 }
