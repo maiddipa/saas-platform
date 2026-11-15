@@ -47,10 +47,10 @@ export class AppComponent implements OnInit {
   book():void{
     if(!this.selectedSlot){this.error='Prvo odaberite slobodan termin.';return;}
     this.clearMessages();this.busy=true;
-    this.api.post<{id:string;emailSent:boolean}>(this.publicBase+'/appointments',{
+    this.api.post<{id:string;status:string}>(this.publicBase+'/appointments',{
       serviceId:this.serviceId,employeeId:this.employeeId,startUtc:this.selectedSlot,...this.customer
     }).subscribe({next:r=>{
-      this.busy=false;this.notice=`Vaša rezervacija #${r.id.slice(0,8)} je potvrđena.` + (this.customer.customerEmail ? (r.emailSent ? ' Potvrda je poslana na email.' : ' Email potvrda nije poslana; rezervacija je ipak važeća.') : '');
+      this.busy=false;this.notice=`Zahtjev #${r.id.slice(0,8)} je zaprimljen i čeka potvrdu administratora. Email potvrda stiže nakon odobrenja ako ste naveli email.`;
       this.customer={customerName:'',customerPhone:'',customerEmail:''};this.selectedSlot='';this.loadSlots(false);
     },error:e=>{this.busy=false;this.error=errorText(e);this.loadSlots(false);}});
   }
@@ -106,8 +106,16 @@ export class AppComponent implements OnInit {
   deleteTimeOff(off:TimeOff):void{
     this.api.delete(`/api/admin/booking/time-off/${off.id}`).subscribe({next:()=>this.loadAdmin(),error:e=>this.error=errorText(e)});
   }
+  approveAppointment(a:Appointment):void{
+    if(!confirm('Potvrditi ovaj termin?'))return;
+    this.clearMessages();this.busy=true;
+    this.api.patch<{emailSent:boolean}>(`/api/admin/booking/appointments/${a.id}/status`,{status:'Confirmed'})
+      .subscribe({next:r=>{this.busy=false;this.notice='Termin je potvrđen.' +
+        (a.customerEmail ? (r.emailSent ? ' Email potvrda je poslana.' : ' Email nije poslan; provjerite SMTP konfiguraciju.') : ' Klijent nije unio email adresu.');
+        this.loadAdmin();},error:e=>{this.busy=false;this.error=errorText(e);}});
+  }
   cancelAppointment(a:Appointment):void{
-    if(!confirm('Otkazati ovaj termin?'))return;
-    this.api.patch(`/api/admin/booking/appointments/${a.id}/status`,{status:'Cancelled'}).subscribe({next:()=>{this.notice='Termin je otkazan.';this.loadAdmin();},error:e=>this.error=errorText(e)});
+    if(!confirm(a.status==='Pending'?'Odbiti zahtjev za termin?':'Otkazati potvrđeni termin?'))return;
+    this.api.patch(`/api/admin/booking/appointments/${a.id}/status`,{status:'Cancelled'}).subscribe({next:()=>{this.notice='Zahtjev je odbijen ili termin otkazan.';this.loadAdmin();},error:e=>this.error=errorText(e)});
   }
 }
