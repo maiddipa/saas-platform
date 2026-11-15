@@ -3,7 +3,7 @@ namespace SaaS.Api.Models;
 public enum CompanyType { Shop, Booking }
 public enum UserRole { SuperAdmin, CompanyAdmin }
 public enum OrderStatus { New, Shipped, Completed, Cancelled }
-public enum AppointmentStatus { Confirmed, Cancelled }
+public enum AppointmentStatus { Pending, Confirmed, Cancelled }
 
 public sealed class Company
 {
@@ -113,6 +113,6 @@ public sealed class BookingAppointment
     public string? CustomerEmail { get; set; }
     public DateTime StartUtc { get; set; }
     public DateTime EndUtc { get; set; }
-    public AppointmentStatus Status { get; set; } = AppointmentStatus.Confirmed;
+    public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
