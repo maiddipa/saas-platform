@@ -47,10 +47,10 @@ export class AppComponent implements OnInit {
   book():void{
     if(!this.selectedSlot){this.error='Prvo odaberite slobodan termin.';return;}
     this.clearMessages();this.busy=true;
-    this.api.post<{id:string}>(this.publicBase+'/appointments',{
+    this.api.post<{id:string;emailSent:boolean}>(this.publicBase+'/appointments',{
       serviceId:this.serviceId,employeeId:this.employeeId,startUtc:this.selectedSlot,...this.customer
     }).subscribe({next:r=>{
-      this.busy=false;this.notice=`Vaša rezervacija #${r.id.slice(0,8)} je potvrđena.`;
+      this.busy=false;this.notice=`Vaša rezervacija #${r.id.slice(0,8)} je potvrđena.` + (this.customer.customerEmail ? (r.emailSent ? ' Potvrda je poslana na email.' : ' Email potvrda nije poslana; rezervacija je ipak važeća.') : '');
       this.customer={customerName:'',customerPhone:'',customerEmail:''};this.selectedSlot='';this.loadSlots(false);
     },error:e=>{this.busy=false;this.error=errorText(e);this.loadSlots(false);}});
   }
