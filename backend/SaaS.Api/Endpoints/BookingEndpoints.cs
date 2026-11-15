@@ -39,7 +39,7 @@ public static class BookingEndpoints
             if (service is null || employee is null) return Results.NotFound();
             return Results.Ok(await BookingLogic.AvailableSlots(db, company, service, employee, date));
         });
-        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db) =>
+        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db, IConfiguration config, ILoggerFactory loggerFactory) =>
         {
             var company = await ApiHelpers.PublicCompany(db, slug, CompanyType.Booking);
             if (company is null) return Results.NotFound();
@@ -70,7 +70,8 @@ public static class BookingEndpoints
             db.Appointments.Add(appointment);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
-            return Results.Created($"/api/public/{slug}/booking/appointments/{appointment.Id}", new { appointment.Id, appointment.StartUtc, appointment.EndUtc, appointment.Status });
+            var emailSent = await BookingEmail.SendConfirmationAsync(config, loggerFactory.CreateLogger("BookingEmail"), company, appointment, service, employee);
+            return Results.Created($"/api/public/{slug}/booking/appointments/{appointment.Id}", new { appointment.Id, appointment.StartUtc, appointment.EndUtc, appointment.Status, emailSent });
         }).RequireRateLimiting("public-write");
 
         var admin = app.MapGroup("/api/admin/booking").RequireAuthorization(p => p.RequireRole(nameof(UserRole.CompanyAdmin)));
