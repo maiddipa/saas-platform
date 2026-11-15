@@ -51,7 +51,7 @@
         <button type="button" class="btn secondary" (click)="editingAdminId='';editingPassword=''">Odustani</button></div>
     </form>
   </div>
-
+  <div class="two">
     <form class="panel" (ngSubmit)="createCompany()">
       <h2 style="margin-bottom:20px">Nova firma</h2>
       <div class="field"><label>Naziv firme</label><input [(ngModel)]="company.name" name="name" required placeholder="npr. Frizerski salon Alma"></div>
