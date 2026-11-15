@@ -39,7 +39,7 @@ public static class BookingEndpoints
             if (service is null || employee is null) return Results.NotFound();
             return Results.Ok(await BookingLogic.AvailableSlots(db, company, service, employee, date));
         });
-        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db, IConfiguration config, ILoggerFactory loggerFactory) =>
+        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db) =>
         {
             var company = await ApiHelpers.PublicCompany(db, slug, CompanyType.Booking);
             if (company is null) return Results.NotFound();
@@ -70,8 +70,7 @@ public static class BookingEndpoints
             db.Appointments.Add(appointment);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
-            var emailSent = await BookingEmail.SendConfirmationAsync(config, loggerFactory.CreateLogger("BookingEmail"), company, appointment, service, employee);
-            return Results.Created($"/api/public/{slug}/booking/appointments/{appointment.Id}", new { appointment.Id, appointment.StartUtc, appointment.EndUtc, appointment.Status, emailSent });
+            return Results.Created($"/api/public/{slug}/booking/appointments/{appointment.Id}", new { appointment.Id, appointment.StartUtc, appointment.EndUtc, appointment.Status });
         }).RequireRateLimiting("public-write");
 
         var admin = app.MapGroup("/api/admin/booking").RequireAuthorization(p => p.RequireRole(nameof(UserRole.CompanyAdmin)));
@@ -176,16 +175,43 @@ public static class BookingEndpoints
             var co = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Booking);
             return co is null ? Results.Forbid() : Results.Ok(await db.Appointments.Where(x => x.CompanyId == co.Id).OrderByDescending(x => x.StartUtc).Take(300).ToListAsync());
         });
-        admin.MapPatch("/appointments/{id:guid}/status", async (Guid id, HttpContext ctx, AppointmentStatusRequest req, AppDbContext db) =>
+        admin.MapPatch("/appointments/{id:guid}/status", async (
+            Guid id, HttpContext ctx, AppointmentStatusRequest req, AppDbContext db,
+            IConfiguration config, ILoggerFactory loggerFactory) =>
         {
             var co = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Booking);
             if (co is null) return Results.Forbid();
-            // Ponovna potvrda otkazanog termina nije podržana da ne izazove duple rezervacije.
-            if (req.Status != AppointmentStatus.Cancelled) return Results.BadRequest(new { error = "Dozvoljeno je samo otkazivanje." });
+            if (req.Status is not (AppointmentStatus.Confirmed or AppointmentStatus.Cancelled))
+                return Results.BadRequest(new { error = "Dozvoljeno je samo potvrđivanje ili otkazivanje." });
             var appt = await db.Appointments.FirstOrDefaultAsync(x => x.Id == id && x.CompanyId == co.Id);
             if (appt is null) return Results.NotFound();
-            appt.Status = AppointmentStatus.Cancelled;
-            await db.SaveChangesAsync(); return Results.Ok(appt);
+            if (appt.Status == req.Status)
+                return Results.Conflict(new { error = "Termin već ima odabrani status." });
+            if (appt.Status == AppointmentStatus.Cancelled || (appt.Status == AppointmentStatus.Confirmed && req.Status != AppointmentStatus.Cancelled))
+                return Results.Conflict(new { error = "Ovaj status nije moguće promijeniti." });
+            // Lock the therapist while validating and updating to prevent competing confirmations.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var key = BitConverter.ToInt64(appt.EmployeeId.ToByteArray(), 0);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})");
+            if (req.Status == AppointmentStatus.Confirmed)
+            {
+                var overlap = await db.Appointments.AnyAsync(a =>
+                    a.Id != appt.Id && a.CompanyId == co.Id && a.EmployeeId == appt.EmployeeId &&
+                    a.Status == AppointmentStatus.Confirmed && a.StartUtc < appt.EndUtc && a.EndUtc > appt.StartUtc);
+                if (overlap) return Results.Conflict(new { error = "Termin se preklapa s potvrđenim terminom." });
+            }
+            appt.Status = req.Status;
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            bool emailSent = false;
+            if (req.Status == AppointmentStatus.Confirmed && !string.IsNullOrWhiteSpace(appt.CustomerEmail))
+            {
+                var service = await db.Services.FirstOrDefaultAsync(x => x.Id == appt.ServiceId && x.CompanyId == co.Id);
+                var employee = await db.Employees.FirstOrDefaultAsync(x => x.Id == appt.EmployeeId && x.CompanyId == co.Id);
+                if (service is not null && employee is not null)
+                    emailSent = await BookingEmail.SendConfirmationAsync(config, loggerFactory.CreateLogger("BookingEmail"), co, appt, service, employee);
+            }
+            return Results.Ok(new { appt.Id, appt.Status, emailSent });
         });
     }
 
