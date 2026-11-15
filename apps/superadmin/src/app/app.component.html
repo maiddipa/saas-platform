@@ -25,10 +25,33 @@
     <div class="table-wrap"><table><thead><tr><th>Firma</th><th>Slug</th><th>Vrsta</th><th>Domena</th><th>Status</th><th>Akcija</th></tr></thead>
     <tbody><tr *ngFor="let co of companies"><td><strong>{{co.name}}</strong></td><td>{{co.slug}}</td><td>{{co.type === 'Shop' ? 'Shop' : 'Termini'}}</td>
       <td>{{co.domain || '—'}}</td><td><span class="tag" [class.off]="!co.isActive">{{co.isActive ? 'Aktivna' : 'Neaktivna'}}</span></td>
-      <td><button class="btn small secondary" (click)="toggle(co)">{{co.isActive ? 'Deaktiviraj' : 'Aktiviraj'}}</button></td></tr></tbody></table>
+      <td><button class="btn small secondary" (click)="manageAdmins(co)">Administratori</button> <button class="btn small secondary" (click)="toggle(co)">{{co.isActive ? 'Deaktiviraj' : 'Aktiviraj'}}</button></td></tr></tbody></table>
     <p *ngIf="companies.length===0" class="empty">Još nema firmi. Kreirajte prvu ispod.</p></div>
   </div>
-  <div class="two">
+  <div class="panel" *ngIf="managingCompany">
+    <div class="heading">
+      <div><h2>Administratori — {{managingCompany.name}}</h2><p>Promijeni email ili resetuj lozinku administratora ove firme.</p></div>
+      <button class="btn small secondary" type="button" (click)="managingCompany=null;editingAdminId='';editingPassword=''">Zatvori</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Email</th><th>Akcija</th></tr></thead>
+        <tbody><tr *ngFor="let user of companyAdmins"><td>{{user.email}}</td>
+          <td><button type="button" class="btn small secondary" (click)="editAdmin(user)">Uredi</button></td></tr></tbody>
+      </table>
+      <p *ngIf="companyAdmins.length===0" class="empty">Nema administratora za ovu firmu.</p>
+    </div>
+    <form *ngIf="editingAdminId" (ngSubmit)="saveAdmin()" style="max-width:520px;margin-top:20px">
+      <h3 style="margin-bottom:16px">Uredi administratora</h3>
+      <div class="field"><label>Novi email</label>
+        <input type="email" [(ngModel)]="editingEmail" name="editingEmail" required autocomplete="off"></div>
+      <div class="field"><label>Nova lozinka (ostavi prazno ako se ne mijenja)</label>
+        <input type="password" [(ngModel)]="editingPassword" name="editingPassword" minlength="12" autocomplete="new-password"></div>
+      <p class="muted" style="font-size:13px;margin-bottom:16px">Nova lozinka mora imati najmanje 12 znakova. Postojeća lozinka se ne prikazuje.</p>
+      <div class="row"><button class="btn" [disabled]="busy || !editingEmail.trim()">Sačuvaj izmjene</button>
+        <button type="button" class="btn secondary" (click)="editingAdminId='';editingPassword=''">Odustani</button></div>
+    </form>
+  </div>
+
     <form class="panel" (ngSubmit)="createCompany()">
       <h2 style="margin-bottom:20px">Nova firma</h2>
       <div class="field"><label>Naziv firme</label><input [(ngModel)]="company.name" name="name" required placeholder="npr. Frizerski salon Alma"></div>
