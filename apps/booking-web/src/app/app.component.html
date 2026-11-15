@@ -4,12 +4,12 @@
 <main class="page stack">
   <p *ngIf="error" class="error">{{error}}</p><p *ngIf="notice" class="success">{{notice}}</p>
   <ng-container *ngIf="mode==='booking'">
-    <div class="hero"><h1>Rezervišite svoj termin</h1><p>Izaberite uslugu, radnika i vrijeme koje vam odgovara.</p></div>
+    <div class="hero"><h1>Hidžama Elko — rezervacija termina</h1><p>Odaberite tretman, terapeuta i slobodan termin koji vam odgovara.</p></div>
     <div class="two"><div class="panel stack">
       <h2>1. Odaberite termin</h2>
       <div class="field"><label>Usluga</label><select [(ngModel)]="serviceId" (ngModelChange)="onSelectionChange()">
         <option *ngFor="let s of services" [value]="s.id">{{s.name}} · {{s.durationMinutes}} min · {{s.price|number:'1.2-2'}} KM</option></select></div>
-      <div class="field"><label>Radnik</label><select [(ngModel)]="employeeId" (ngModelChange)="onSelectionChange()">
+      <div class="field"><label>Terapeut</label><select [(ngModel)]="employeeId" (ngModelChange)="onSelectionChange()">
         <option *ngFor="let e of employees" [value]="e.id">{{e.name}}</option></select></div>
       <div class="field"><label>Datum</label><input type="date" [(ngModel)]="date" (ngModelChange)="onSelectionChange()"></div>
       <button class="btn" (click)="loadSlots()" [disabled]="busy||!serviceId||!employeeId">{{busy?'Učitavanje...':'Prikaži slobodne termine'}}</button>
@@ -27,7 +27,7 @@
     </form></div>
   </ng-container>
   <ng-container *ngIf="mode==='admin'">
-    <div class="heading"><div><h1>Administracija termina</h1><p>Radnici, usluge, radno vrijeme i rezervacije.</p></div><button *ngIf="adminLogged" class="btn secondary" (click)="logout()">Odjava</button></div>
+    <div class="heading"><div><h1>Administracija termina</h1><p >Terapeuti, tretmani, radno vrijeme i rezervacije.</p></div><button *ngIf="adminLogged" class="btn secondary" (click)="logout()">Odjava</button></div>
     <form *ngIf="!adminLogged" class="panel login-card" (ngSubmit)="login()">
       <h2 style="margin-bottom:18px">Prijava administratora</h2>
       <div class="field"><label>Email</label><input [(ngModel)]="email" type="email" name="email" required></div>
