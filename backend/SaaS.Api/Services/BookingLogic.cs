@@ -14,7 +14,7 @@ public static class BookingLogic
         var localDay = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
         var lower = TimeZoneInfo.ConvertTimeToUtc(localDay.AddDays(-1), tz);
         var upper = TimeZoneInfo.ConvertTimeToUtc(localDay.AddDays(2), tz);
-        var taken = await db.Appointments.AsNoTracking().Where(a => a.CompanyId == company.Id && a.EmployeeId == employee.Id && a.Status == AppointmentStatus.Confirmed && a.StartUtc < upper && a.EndUtc > lower).ToListAsync();
+        var taken = await db.Appointments.AsNoTracking().Where(a => a.CompanyId == company.Id && a.EmployeeId == employee.Id && a.Status != AppointmentStatus.Cancelled && a.StartUtc < upper && a.EndUtc > lower).ToListAsync();
         var off = await db.TimeOff.AsNoTracking().Where(t => t.CompanyId == company.Id && t.EmployeeId == employee.Id && t.StartUtc < upper && t.EndUtc > lower).ToListAsync();
         List<DateTime> slots = [];
         foreach (var window in hours)
