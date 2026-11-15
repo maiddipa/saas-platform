@@ -1,6 +1,6 @@
 // Konfiguracija konkretnog weba. Nakon deploya, ažurirajte API i slug.
 export const config = {
-  apiUrl: 'http://localhost:5080',
+  apiUrl: 'https://saas-platform-ckdz.onrender.com',
   companySlug: '',
   companyName: 'SaaS Platforma'
 };
