@@ -24,7 +24,6 @@ export class AppComponent implements OnInit {
   editingAdminId = '';
   editingEmail = '';
   editingPassword = '';
-  selectedCompanyId = ''; adminEmail = ''; adminPassword = '';
 
   ngOnInit(): void { if (this.loggedIn) this.refresh(); }
   clearMessages(): void { this.error = ''; this.notice = ''; }
