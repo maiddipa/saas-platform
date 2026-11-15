@@ -17,13 +17,13 @@
       <p *ngIf="!slots.length" class="muted">Nakon odabira datuma kliknite „Prikaži slobodne termine”.</p>
     </div>
     <form class="panel stack" (ngSubmit)="book()">
-      <h2>2. Potvrdite rezervaciju</h2>
+      <h2>2. Pošaljite zahtjev</h2>
       <p class="muted">Odabrano vrijeme: <strong>{{selectedSlot?(selectedSlot|date:'dd.MM.yyyy HH:mm'):'Nije odabrano'}}</strong></p>
       <div class="field"><label>Ime i prezime</label><input [(ngModel)]="customer.customerName" name="name" required></div>
       <div class="field"><label>Telefon</label><input type="tel" [(ngModel)]="customer.customerPhone" name="phone" required></div>
-      <div class="field"><label>Email (opcionalno)</label><input type="email" [(ngModel)]="customer.customerEmail" name="email"></div>
+      <div class="field"><label>Email za potvrdu (opcionalno)</label><input type="email" [(ngModel)]="customer.customerEmail" name="email"></div>
       <p class="muted">Cijena usluge: <strong>{{servicePrice()|number:'1.2-2'}} KM</strong></p>
-      <button class="btn green" [disabled]="busy||!selectedSlot">Potvrdi rezervaciju</button>
+      <p class="muted">Administrator mora odobriti termin. Email potvrda stiže nakon odobrenja.</p><button class="btn green" [disabled]="busy||!selectedSlot">Pošalji zahtjev za termin</button>
     </form></div>
   </ng-container>
   <ng-container *ngIf="mode==='admin'">
@@ -74,11 +74,13 @@
           <span>{{employeeName(off.employeeId)}}<p class="muted">{{off.startUtc|date:'dd.MM HH:mm'}} – {{off.endUtc|date:'dd.MM HH:mm'}}</p></span>
           <button class="btn danger small" (click)="deleteTimeOff(off)">Ukloni</button></div>
       </div></div>
-      <div class="panel"><div class="heading"><div><h2>Rezervacije</h2><p>Potvrđeni i otkazani termini.</p></div><button class="btn secondary small" (click)="loadAdmin()">Osvježi</button></div>
+      <div class="panel"><div class="heading"><div><h2>Rezervacije</h2><p>Zahtjevi na čekanju, potvrđeni i otkazani termini.</p></div><button class="btn secondary small" (click)="loadAdmin()">Osvježi</button></div>
         <div class="table-wrap"><table><thead><tr><th>Datum</th><th>Klijent</th><th>Telefon</th><th>Radnik</th><th>Usluga</th><th>Status</th><th>Akcija</th></tr></thead>
         <tbody><tr *ngFor="let a of appointments"><td>{{a.startUtc|date:'dd.MM.yyyy HH:mm'}}</td><td>{{a.customerName}}</td><td>{{a.customerPhone}}</td><td>{{employeeName(a.employeeId)}}</td><td>{{serviceName(a.serviceId)}}</td>
-          <td><span class="tag" [class.off]="a.status==='Cancelled'">{{a.status==='Confirmed'?'Potvrđen':'Otkazan'}}</span></td>
-          <td><button *ngIf="a.status==='Confirmed'" class="btn danger small" (click)="cancelAppointment(a)">Otkaži</button></td></tr></tbody></table>
+          <td><span class="tag" [class.off]="a.status==='Cancelled'">{{a.status==='Pending'?'Na čekanju':a.status==='Confirmed'?'Potvrđen':'Otkazan'}}</span></td>
+          <td><button *ngIf="a.status==='Pending'" class="btn green small" [disabled]="busy" (click)="approveAppointment(a)">Potvrdi</button>
+          <button *ngIf="a.status==='Pending'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">Odbij</button>
+          <button *ngIf="a.status==='Confirmed'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">Otkaži</button></td></tr></tbody></table>
         <p *ngIf="!appointments.length" class="empty">Nema rezervacija.</p></div>
       </div>
     </ng-container>
