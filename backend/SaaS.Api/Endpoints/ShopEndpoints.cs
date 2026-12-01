@@ -71,6 +71,11 @@ public static class ShopEndpoints
         });
 
         var admin = app.MapGroup("/api/admin/shop").RequireAuthorization(p => p.RequireRole(nameof(UserRole.CompanyAdmin)));
+        admin.MapGet("/identity", async (HttpContext ctx, AppDbContext db) =>
+        {
+            var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);
+            return company is null ? Results.Forbid() : Results.Ok(new { company.Id, company.Slug, company.Name });
+        });
         admin.MapGet("/settings", async (HttpContext ctx, AppDbContext db) =>
         {
             var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);

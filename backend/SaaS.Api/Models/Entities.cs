@@ -69,6 +69,7 @@ public sealed class ShopOrderItem
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid CompanyId { get; set; }
     public Guid ShopOrderId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public ShopOrder? ShopOrder { get; set; }
     public Guid ProductId { get; set; }
     public required string ProductName { get; set; }
