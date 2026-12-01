@@ -7,6 +7,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
     public DbSet<ShopProduct> Products => Set<ShopProduct>();
     public DbSet<ShopOrder> Orders => Set<ShopOrder>();
     public DbSet<ShopOrderItem> OrderItems => Set<ShopOrderItem>();
@@ -23,6 +24,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<AppUser>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ShopProduct>().HasIndex(x => new { x.CompanyId, x.IsActive });
         b.Entity<ShopProduct>().Property(x => x.Price).HasPrecision(12, 2);
+        b.Entity<ShopOrder>().Property(x => x.ShippingPrice).HasPrecision(12, 2);
+        b.Entity<ShopSettings>().HasIndex(x => x.CompanyId).IsUnique();
+        b.Entity<ShopSettings>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ShopSettings>().Property(x => x.ShippingPrice).HasPrecision(10, 2);
+        b.Entity<ShopSettings>().Property(x => x.FreeShippingFrom).HasPrecision(10, 2);
+        b.Entity<ShopSettings>().Property(x => x.MinimumOrderAmount).HasPrecision(10, 2);
         b.Entity<ShopOrder>().Property(x => x.Total).HasPrecision(12, 2);
         b.Entity<ShopOrder>().HasMany(x => x.Items).WithOne(x => x.ShopOrder).HasForeignKey(x => x.ShopOrderId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ShopOrderItem>().Property(x => x.UnitPrice).HasPrecision(12, 2);

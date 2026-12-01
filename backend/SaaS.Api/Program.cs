@@ -18,6 +18,7 @@ var jwtSecret = builder.Configuration["Jwt:Secret"];
 if (string.IsNullOrWhiteSpace(jwtSecret) || Encoding.UTF8.GetByteCount(jwtSecret) < 32)
     throw new InvalidOperationException("Postavite Jwt__Secret (najmanje 32 bajta).");
 
+builder.Services.AddHttpClient();
 builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connection));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -58,6 +59,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.EnsureCreatedAsync();
+    await ShopSchema.EnsureAsync(db);
     var email = builder.Configuration["Seed:SuperAdminEmail"]?.Trim().ToLowerInvariant();
     var password = builder.Configuration["Seed:SuperAdminPassword"];
     if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password))

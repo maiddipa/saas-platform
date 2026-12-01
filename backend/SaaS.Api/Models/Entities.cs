@@ -35,6 +35,10 @@ public sealed class ShopProduct
     public string Description { get; set; } = "";
     public decimal Price { get; set; }
     public string? ImageUrl { get; set; }
+    public string? CloudinaryPublicId { get; set; }
+    public int? WeightGrams { get; set; }
+    public string? Ingredients { get; set; }
+    public string? Allergens { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
@@ -46,6 +50,14 @@ public sealed class ShopOrder
     public required string CustomerPhone { get; set; }
     public required string Address { get; set; }
     public string? Note { get; set; }
+    public string? CustomerEmail { get; set; }
+    public string? City { get; set; }
+    public string? PostalCode { get; set; }
+    public decimal ShippingPrice { get; set; }
+    public DateOnly? EstimatedDeliveryDate { get; set; }
+    public DateTime? ShippedAtUtc { get; set; }
+    public DateTime? DeliveredAtUtc { get; set; }
+    public string? TrackingNumber { get; set; }
     public decimal Total { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.New;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
@@ -115,4 +127,22 @@ public sealed class BookingAppointment
     public DateTime EndUtc { get; set; }
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class ShopSettings
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; }
+    public required string ShopName { get; set; }
+    public string? ShopEmail { get; set; }
+    public string Currency { get; set; } = "BAM";
+    public decimal? ShippingPrice { get; set; }
+    public decimal? FreeShippingFrom { get; set; }
+    public decimal? MinimumOrderAmount { get; set; } = 0;
+    public int? DeliveryDaysMin { get; set; } = 2;
+    public int? DeliveryDaysMax { get; set; } = 5;
+    public bool CashOnDelivery { get; set; } = true;
+    public bool IsActive { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
