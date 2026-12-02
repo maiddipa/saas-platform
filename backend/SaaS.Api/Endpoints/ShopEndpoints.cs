@@ -8,7 +8,7 @@ namespace SaaS.Api.Endpoints;
 
 public static class ShopEndpoints
 {
-    public record ProductRequest(string Name, string? Description, decimal Price, string? ImageUrl, bool IsActive = true, int? WeightGrams = null, string? Ingredients = null, string? Allergens = null);
+    public record ProductRequest(string Name, string? Description, decimal Price, string? ImageUrl, bool IsActive = true, int? WeightGrams = null, string? Ingredients = null, string? Allergens = null, int? VolumeMl = null);
     public record OrderLineRequest(Guid ProductId, int Quantity);
     public record OrderRequest(string CustomerName, string CustomerPhone, string Address, string? Note, List<OrderLineRequest> Items, string? CustomerEmail = null, string? City = null, string? PostalCode = null);
     public record OrderStatusRequest(OrderStatus Status, DateOnly? EstimatedDeliveryDate = null, string? TrackingNumber = null);
@@ -38,7 +38,7 @@ public static class ShopEndpoints
                 || (req.Note?.Length ?? 0) > 2000 || req.Items is null || req.Items.Count is < 1 or > 50 || req.Items.Any(i => i.Quantity is < 1 or > 99))
                 return Results.BadRequest(new { error = "Neispravni podaci za narudžbu." });
             var settings = await db.ShopSettings.AsNoTracking().SingleOrDefaultAsync(x => x.CompanyId == company.Id);
-            var requiresEmail = settings is not null || company.Slug.Equals("butteria", StringComparison.OrdinalIgnoreCase);
+            var requiresEmail = settings is not null || company.Slug.Equals("butteria", StringComparison.OrdinalIgnoreCase) || company.Slug.Equals("manup", StringComparison.OrdinalIgnoreCase);
             if (requiresEmail && (settings is null || !settings.IsActive || !settings.CashOnDelivery || settings.ShippingPrice is null))
                 return Results.Conflict(new { error = "Webshop još nije spreman za narudžbe." });
             if ((requiresEmail || !string.IsNullOrWhiteSpace(req.CustomerEmail)) && !ShopEmail.ValidEmail(req.CustomerEmail))
@@ -133,7 +133,7 @@ public static class ShopEndpoints
             var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);
             if (company is null) return Results.Forbid();
             if (!ValidProduct(req)) return Results.BadRequest(new { error = "Provjerite naziv, cijenu i HTTPS adresu slike." });
-            var product = new ShopProduct { CompanyId = company.Id, Name = req.Name.Trim(), Description = req.Description?.Trim() ?? "", Price = req.Price, ImageUrl = req.ImageUrl?.Trim(), IsActive = req.IsActive, WeightGrams = req.WeightGrams, Ingredients = req.Ingredients?.Trim(), Allergens = req.Allergens?.Trim() };
+            var product = new ShopProduct { CompanyId = company.Id, Name = req.Name.Trim(), Description = req.Description?.Trim() ?? "", Price = req.Price, ImageUrl = req.ImageUrl?.Trim(), IsActive = req.IsActive, WeightGrams = req.WeightGrams, VolumeMl = req.VolumeMl, Ingredients = req.Ingredients?.Trim(), Allergens = req.Allergens?.Trim() };
             db.Products.Add(product);
             await db.SaveChangesAsync();
             return Results.Created($"/api/admin/shop/products/{product.Id}", product);
@@ -150,6 +150,7 @@ public static class ShopEndpoints
             if (req.ImageUrl?.Trim() != product.ImageUrl) product.CloudinaryPublicId = null;
             product.ImageUrl = req.ImageUrl?.Trim();
             if (req.WeightGrams.HasValue) product.WeightGrams = req.WeightGrams;
+            if (req.VolumeMl.HasValue || company.Slug.Equals("manup", StringComparison.OrdinalIgnoreCase)) product.VolumeMl = req.VolumeMl;
             if (req.Ingredients is not null) product.Ingredients = req.Ingredients.Trim();
             if (req.Allergens is not null) product.Allergens = req.Allergens.Trim();
             await db.SaveChangesAsync();
@@ -226,5 +227,5 @@ public static class ShopEndpoints
         });
     }
     private static bool ValidProduct(ProductRequest req) =>
-        ApiHelpers.ValidName(req.Name, 180) && (req.Description?.Length ?? 0) <= 4000 && ApiHelpers.ValidPrice(req.Price) && ApiHelpers.ValidUrl(req.ImageUrl) && (req.WeightGrams is null or > 0) && (req.Ingredients?.Length ?? 0) <= 4000 && (req.Allergens?.Length ?? 0) <= 2000;
+        ApiHelpers.ValidName(req.Name, 180) && (req.Description?.Length ?? 0) <= 4000 && ApiHelpers.ValidPrice(req.Price) && ApiHelpers.ValidUrl(req.ImageUrl) && (req.WeightGrams is null or > 0) && (req.VolumeMl is null or > 0) && (req.Ingredients?.Length ?? 0) <= 4000 && (req.Allergens?.Length ?? 0) <= 2000;
 }

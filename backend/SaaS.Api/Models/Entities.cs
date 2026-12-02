@@ -37,6 +37,7 @@ public sealed class ShopProduct
     public string? ImageUrl { get; set; }
     public string? CloudinaryPublicId { get; set; }
     public int? WeightGrams { get; set; }
+    public int? VolumeMl { get; set; }
     public string? Ingredients { get; set; }
     public string? Allergens { get; set; }
     public bool IsActive { get; set; } = true;

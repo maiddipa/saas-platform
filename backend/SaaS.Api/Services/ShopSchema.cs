@@ -13,6 +13,7 @@ public static class ShopSchema
             ALTER TABLE public."Products"
                 ADD COLUMN IF NOT EXISTS "CloudinaryPublicId" text,
                 ADD COLUMN IF NOT EXISTS "WeightGrams" integer,
+                ADD COLUMN IF NOT EXISTS "VolumeMl" integer,
                 ADD COLUMN IF NOT EXISTS "Ingredients" text,
                 ADD COLUMN IF NOT EXISTS "Allergens" text;
             ALTER TABLE public."Orders"
