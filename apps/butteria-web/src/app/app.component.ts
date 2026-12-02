@@ -1,3 +1,4 @@
+import { translations } from './translations';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +15,11 @@ const blankSettings = () => ({shopName:'Butteria',shopEmail:'',shippingPrice:nul
 
 @Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html'})
 export class AppComponent implements OnInit {
+  language:'bs'|'en'='bs';
+  setLanguage(value:'bs'|'en'){this.language=value;localStorage.setItem('butteria-web-lang',value);document.documentElement.lang=value;document.documentElement.dir='ltr';}
+  private initLanguage(){const v=localStorage.getItem('butteria-web-lang');this.setLanguage(v==='en'?'en':'bs');}
+  tr(value:string):string {return this.language==='bs'?value:(translations[value]?.[this.language]??value);}
+
   private api=inject(ApiService);
   private readonly base='/api/public/butteria/shop';
   mode:'store'|'admin'='store'; tab:'products'|'orders'|'settings'='products';
@@ -24,7 +30,7 @@ export class AppComponent implements OnInit {
   checkout=blankCheckout(); draft=blankProduct(); editId:string|null=null; imageFile:File|null=null;
   activeOrder:Order|null=null; statusDraft='New'; deliveryDraft=''; trackingDraft='';
   receipt:{id:string;total:number;estimatedDeliveryDate?:string;emailSent:boolean}|null=null;
-  ngOnInit(){void this.refreshStore();if(location.hash==='#admin')void this.openAdmin();}
+  ngOnInit(){this.initLanguage();void this.refreshStore();if(location.hash==='#admin')void this.openAdmin();}
   get visibleProducts(){const q=this.search.trim().toLocaleLowerCase();return this.products.filter(p=>!q||(p.name+' '+p.description).toLocaleLowerCase().includes(q));}
   get cartProducts(){return this.products.filter(p=>this.quantity(p)>0);}
   get cartCount(){return this.cartProducts.reduce((n,p)=>n+this.quantity(p),0);}
@@ -46,10 +52,10 @@ export class AppComponent implements OnInit {
   }catch(e){this.error=errorText(e);}finally{this.busy=false;}}
   openStore(){this.mode='store';history.replaceState(null,'',location.pathname+location.search);void this.refreshStore();}
   async openAdmin(){this.mode='admin';location.hash='admin';this.adminError='';if(this.api.isLoggedIn()){try{await this.verifyTenant();this.authenticated=true;await this.loadAdmin();}catch(e){this.logout();this.adminError=errorText(e);}}}
-  private async verifyTenant(){const r=await firstValueFrom(this.api.get<{slug:string}>('/api/admin/shop/identity'));if(r.slug!=='butteria')throw new Error('Ovaj račun nije administrator Butteria prodavnice.');}
+  private async verifyTenant(){const r=await firstValueFrom(this.api.get<{slug:string}>('/api/admin/shop/identity'));if(r.slug!=='butteria')throw new Error(this.tr('Ovaj račun nije administrator Butteria prodavnice.'));}
   async login(){if(this.adminBusy)return;this.adminBusy=true;this.adminError='';try{
     const r=await firstValueFrom(this.api.login(this.email,this.password));
-    if(r.role!=='CompanyAdmin')throw new Error('Potreban je račun administratora Butteria prodavnice.');
+    if(r.role!=='CompanyAdmin')throw new Error(this.tr('Potreban je račun administratora Butteria prodavnice.'));
     this.api.setToken(r.token);await this.verifyTenant();this.authenticated=true;this.password='';await this.loadAdmin();
   }catch(e){this.api.clearToken();this.authenticated=false;this.adminError=e instanceof Error&&!(e as {status?:number}).status?e.message:errorText(e);}finally{this.adminBusy=false;}}
   logout(){this.api.clearToken();this.authenticated=false;this.adminProducts=[];this.orders=[];this.activeOrder=null;this.settingsDraft=blankSettings();this.resetDraft();this.password='';}
@@ -60,21 +66,21 @@ export class AppComponent implements OnInit {
   }catch(e){if([401,403].includes((e as {status?:number}).status??0))this.logout();this.adminError=errorText(e);}}
   edit(p:Product){this.editId=p.id;this.draft={name:p.name,description:p.description??'',price:p.price,imageUrl:p.imageUrl??'',isActive:p.isActive,weightGrams:p.weightGrams??null,ingredients:p.ingredients??'',allergens:p.allergens??''};this.imageFile=null;this.tab='products';}
   resetDraft(){this.editId=null;this.draft=blankProduct();this.imageFile=null;}
-  selectImage(event:Event){const input=event.target as HTMLInputElement;const file=input.files?.[0];this.imageFile=null;if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5_000_000)){this.adminError='Odaberite JPG, PNG ili WebP do 5 MB.';input.value='';return;}this.imageFile=file??null;}
+  selectImage(event:Event){const input=event.target as HTMLInputElement;const file=input.files?.[0];this.imageFile=null;if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5_000_000)){this.adminError=this.tr('Odaberite JPG, PNG ili WebP do 5 MB.');input.value='';return;}this.imageFile=file??null;}
   async saveProduct(){if(this.adminBusy)return;this.adminBusy=true;this.adminError='';this.adminNotice='';try{
     const payload={...this.draft,imageUrl:this.draft.imageUrl.trim()||null};
     const p=await firstValueFrom(this.editId?this.api.put<Product>('/api/admin/shop/products/'+this.editId,payload):this.api.post<Product>('/api/admin/shop/products',payload));
     this.editId=p.id;
     if(this.imageFile){const form=new FormData();form.append('file',this.imageFile);await firstValueFrom(this.api.post<Product>('/api/admin/shop/products/'+p.id+'/image',form));}
-    this.adminNotice='Proizvod je sačuvan.';this.resetDraft();await this.loadAdmin();void this.refreshStore();
-  }catch(e){this.adminError=errorText(e);if(this.editId)this.adminNotice='Ako je proizvod već sačuvan, pokušajte ponovo učitati sliku.';}finally{this.adminBusy=false;}}
-  async hide(p:Product){if(!confirm('Sakriti proizvod '+p.name+'?'))return;try{await firstValueFrom(this.api.delete('/api/admin/shop/products/'+p.id));await this.loadAdmin();void this.refreshStore();}catch(e){this.adminError=errorText(e);}}
-  async saveSettings(){if(this.adminBusy||this.settingsDraft.shippingPrice===null)return;this.adminBusy=true;this.adminError='';this.adminNotice='';try{await firstValueFrom(this.api.put('/api/admin/shop/settings',this.settingsDraft));this.adminNotice='Postavke su sačuvane.';void this.refreshStore();}catch(e){this.adminError=errorText(e);}finally{this.adminBusy=false;}}
+    this.adminNotice=this.tr('Proizvod je sačuvan.');this.resetDraft();await this.loadAdmin();void this.refreshStore();
+  }catch(e){this.adminError=errorText(e);if(this.editId)this.adminNotice=this.tr('Ako je proizvod već sačuvan, pokušajte ponovo učitati sliku.');}finally{this.adminBusy=false;}}
+  async hide(p:Product){if(!confirm(this.tr('Sakriti proizvod ')+p.name+'?'))return;try{await firstValueFrom(this.api.delete('/api/admin/shop/products/'+p.id));await this.loadAdmin();void this.refreshStore();}catch(e){this.adminError=errorText(e);}}
+  async saveSettings(){if(this.adminBusy||this.settingsDraft.shippingPrice===null)return;this.adminBusy=true;this.adminError='';this.adminNotice='';try{await firstValueFrom(this.api.put('/api/admin/shop/settings',this.settingsDraft));this.adminNotice=this.tr('Postavke su sačuvane.');void this.refreshStore();}catch(e){this.adminError=errorText(e);}finally{this.adminBusy=false;}}
   async viewOrder(o:Order){this.adminError='';try{this.activeOrder=await firstValueFrom(this.api.get<Order>('/api/admin/shop/orders/'+o.id));this.statusDraft=this.activeOrder.status;this.deliveryDraft=this.activeOrder.estimatedDeliveryDate??'';this.trackingDraft=this.activeOrder.trackingNumber??'';}catch(e){this.adminError=errorText(e);}}
   async saveStatus(){const o=this.activeOrder;if(!o||this.adminBusy)return;this.adminBusy=true;this.adminError='';this.adminNotice='';try{
-    await firstValueFrom(this.api.patch('/api/admin/shop/orders/'+o.id+'/status',{status:this.statusDraft,estimatedDeliveryDate:this.deliveryDraft||null,trackingNumber:this.trackingDraft||null}));this.adminNotice='Status sačuvan. Pri prvom slanju backend pokušava poslati email.';await this.loadAdmin();await this.viewOrder(o);
+    await firstValueFrom(this.api.patch('/api/admin/shop/orders/'+o.id+'/status',{status:this.statusDraft,estimatedDeliveryDate:this.deliveryDraft||null,trackingNumber:this.trackingDraft||null}));this.adminNotice=this.tr('Status sačuvan. Pri prvom slanju backend pokušava poslati email.');await this.loadAdmin();await this.viewOrder(o);
   }catch(e){this.adminError=errorText(e);}finally{this.adminBusy=false;}}
-  async resend(){if(!this.activeOrder||this.adminBusy)return;this.adminBusy=true;this.adminError='';try{await firstValueFrom(this.api.post('/api/admin/shop/orders/'+this.activeOrder.id+'/resend-email',{}));this.adminNotice='Email je prihvaćen za slanje.';}catch(e){this.adminError=errorText(e);}finally{this.adminBusy=false;}}
+  async resend(){if(!this.activeOrder||this.adminBusy)return;this.adminBusy=true;this.adminError='';try{await firstValueFrom(this.api.post('/api/admin/shop/orders/'+this.activeOrder.id+'/resend-email',{}));this.adminNotice=this.tr('Email je prihvaćen za slanje.');}catch(e){this.adminError=errorText(e);}finally{this.adminBusy=false;}}
   print(){if(this.activeOrder)window.print();}
-  statusLabel(s:string){return ({New:'Nova',Shipped:'Poslana',Completed:'Završena',Cancelled:'Otkazana'} as Record<string,string>)[s]??s;}
+  statusLabel(s:string){return ({New:this.tr('Nova'),Shipped:this.tr('Poslana'),Completed:this.tr('Završena'),Cancelled:this.tr('Otkazana')} as Record<string,string>)[s]??s;}
 }

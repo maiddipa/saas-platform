@@ -1,89 +1,89 @@
 <header class="topbar"><div class="brand"><i>✚</i> {{company}}</div>
-  <div class="row"><button class="btn secondary small" (click)="openBooking()">Rezervacija termina</button><button class="btn secondary small" (click)="openAdmin()">Administracija</button></div>
-</header>
+  <div class="row"><button class="btn secondary small" (click)="openBooking()">{{tr('Rezervacija termina')}}</button><button class="btn secondary small" (click)="openAdmin()">{{tr('Administracija')}}</button></div>
+<div class="language-switch" role="group" aria-label="Language"><button type="button" class="language-choice" [class.active-language]="language==='bs'" [attr.aria-pressed]="language==='bs'" (click)="setLanguage('bs')" aria-label="Bosanski">🇧🇦 BS</button><button type="button" class="language-choice" [class.active-language]="language==='en'" [attr.aria-pressed]="language==='en'" (click)="setLanguage('en')" aria-label="English">🇬🇧 EN</button><button type="button" class="language-choice" [class.active-language]="language==='ar'" [attr.aria-pressed]="language==='ar'" (click)="setLanguage('ar')" aria-label="العربية">🇸🇦 AR</button></div></header>
 <main class="page stack">
   <p *ngIf="error" class="error">{{error}}</p><p *ngIf="notice" class="success">{{notice}}</p>
   <ng-container *ngIf="mode==='booking'">
-    <div class="hero"><h1>Hidžama Elko — rezervacija termina</h1><p>Odaberite tretman, terapeuta i slobodan termin koji vam odgovara.</p></div>
+    <div class="hero"><h1>{{tr('Hidžama Elko — rezervacija termina')}}</h1><p>{{tr('Odaberite tretman, terapeuta i slobodan termin koji vam odgovara.')}}</p></div>
     <div class="two"><div class="panel stack">
-      <h2>1. Odaberite termin</h2>
-      <div class="field"><label>Usluga</label><select [(ngModel)]="serviceId" (ngModelChange)="onSelectionChange()">
+      <h2>{{tr('1. Odaberite termin')}}</h2>
+      <div class="field"><label>{{tr('Usluga')}}</label><select [(ngModel)]="serviceId" (ngModelChange)="onSelectionChange()">
         <option *ngFor="let s of services" [value]="s.id">{{s.name}} · {{s.durationMinutes}} min · {{s.price|number:'1.2-2'}} KM</option></select></div>
-      <div class="field"><label>Terapeut</label><select [(ngModel)]="employeeId" (ngModelChange)="onSelectionChange()">
+      <div class="field"><label>{{tr('Terapeut')}}</label><select [(ngModel)]="employeeId" (ngModelChange)="onSelectionChange()">
         <option *ngFor="let e of employees" [value]="e.id">{{e.name}}</option></select></div>
-      <div class="field"><label>Datum</label><input type="date" [(ngModel)]="date" (ngModelChange)="onSelectionChange()"></div>
-      <button class="btn" (click)="loadSlots()" [disabled]="busy||!serviceId||!employeeId">{{busy?'Učitavanje...':'Prikaži slobodne termine'}}</button>
-      <div *ngIf="slots.length" class="stack"><h3>Slobodni termini</h3><div class="row"><button *ngFor="let slot of slots" class="pill" [class.selected]="selectedSlot===slot" (click)="selectedSlot=slot">{{slot|date:'HH:mm'}}</button></div></div>
-      <p *ngIf="!slots.length" class="muted">Nakon odabira datuma kliknite „Prikaži slobodne termine”.</p>
+      <div class="field"><label>{{tr('Datum')}}</label><input type="date" [(ngModel)]="date" (ngModelChange)="onSelectionChange()"></div>
+      <button class="btn" (click)="loadSlots()" [disabled]="busy||!serviceId||!employeeId">{{busy?tr('Učitavanje...'):tr('Prikaži slobodne termine')}}</button>
+      <div *ngIf="slots.length" class="stack"><h3>{{tr('Slobodni termini')}}</h3><div class="row"><button *ngFor="let slot of slots" class="pill" [class.selected]="selectedSlot===slot" (click)="selectedSlot=slot">{{slot|date:'HH:mm'}}</button></div></div>
+      <p *ngIf="!slots.length" class="muted">{{tr('Nakon odabira datuma kliknite „Prikaži slobodne termine”.')}}</p>
     </div>
     <form class="panel stack" (ngSubmit)="book()">
-      <h2>2. Pošaljite zahtjev</h2>
-      <p class="muted">Odabrano vrijeme: <strong>{{selectedSlot?(selectedSlot|date:'dd.MM.yyyy HH:mm'):'Nije odabrano'}}</strong></p>
-      <div class="field"><label>Ime i prezime</label><input [(ngModel)]="customer.customerName" name="name" required></div>
-      <div class="field"><label>Telefon</label><input type="tel" [(ngModel)]="customer.customerPhone" name="phone" required></div>
-      <div class="field"><label>Email za potvrdu (opcionalno)</label><input type="email" [(ngModel)]="customer.customerEmail" name="email"></div>
-      <p class="muted">Cijena usluge: <strong>{{servicePrice()|number:'1.2-2'}} KM</strong></p>
-      <p class="muted">Administrator mora odobriti termin. Email potvrda stiže nakon odobrenja.</p><button class="btn green" [disabled]="busy||!selectedSlot">Pošalji zahtjev za termin</button>
+      <h2>{{tr('2. Pošaljite zahtjev')}}</h2>
+      <p class="muted">{{tr('Odabrano vrijeme:')}} <strong>{{selectedSlot?(selectedSlot|date:'dd.MM.yyyy HH:mm'):tr('Nije odabrano')}}</strong></p>
+      <div class="field"><label>{{tr('Ime i prezime')}}</label><input [(ngModel)]="customer.customerName" name="name" required></div>
+      <div class="field"><label>{{tr('Telefon')}}</label><input type="tel" [(ngModel)]="customer.customerPhone" name="phone" required></div>
+      <div class="field"><label>{{tr('Email za potvrdu (opcionalno)')}}</label><input type="email" [(ngModel)]="customer.customerEmail" name="email"></div>
+      <p class="muted">{{tr('Cijena usluge:')}} <strong>{{servicePrice()|number:'1.2-2'}} KM</strong></p>
+      <p class="muted">{{tr('Administrator mora odobriti termin. Email potvrda stiže nakon odobrenja.')}}</p><button class="btn green" [disabled]="busy||!selectedSlot">{{tr('Pošalji zahtjev za termin')}}</button>
     </form></div>
   </ng-container>
   <ng-container *ngIf="mode==='admin'">
-    <div class="heading"><div><h1>Administracija termina</h1><p >Terapeuti, tretmani, radno vrijeme i rezervacije.</p></div><button *ngIf="adminLogged" class="btn secondary" (click)="logout()">Odjava</button></div>
+    <div class="heading"><div><h1>{{tr('Administracija termina')}}</h1><p >{{tr('Terapeuti, tretmani, radno vrijeme i rezervacije.')}}</p></div><button *ngIf="adminLogged" class="btn secondary" (click)="logout()">{{tr('Odjava')}}</button></div>
     <form *ngIf="!adminLogged" class="panel login-card" (ngSubmit)="login()">
-      <h2 style="margin-bottom:18px">Prijava administratora</h2>
-      <div class="field"><label>Email</label><input [(ngModel)]="email" type="email" name="email" required></div>
-      <div class="field"><label>Lozinka</label><input [(ngModel)]="password" type="password" name="password" required></div>
-      <button class="btn" [disabled]="busy">Prijavi se</button>
+      <h2 style="margin-bottom:18px">{{tr('Prijava administratora')}}</h2>
+      <div class="field"><label>{{tr('Email')}}</label><input [(ngModel)]="email" type="email" name="email" required></div>
+      <div class="field"><label>{{tr('Lozinka')}}</label><input [(ngModel)]="password" type="password" name="password" required></div>
+      <button class="btn" [disabled]="busy">{{tr('Prijavi se')}}</button>
     </form>
     <ng-container *ngIf="adminLogged">
       <div class="two"><div class="panel stack">
-        <h2>{{serviceEditId?'Uredi uslugu':'Dodaj uslugu'}}</h2>
+        <h2>{{serviceEditId?tr('Uredi uslugu'):tr('Dodaj uslugu')}}</h2>
         <form (ngSubmit)="saveService()">
-          <div class="field"><label>Naziv</label><input [(ngModel)]="draftService.name" name="name" required></div>
-          <div class="field"><label>Trajanje (min, korak 15)</label><input type="number" min="15" max="480" step="15" [(ngModel)]="draftService.durationMinutes" name="duration" required></div>
-          <div class="field"><label>Cijena (KM)</label><input type="number" min="0" step="0.01" [(ngModel)]="draftService.price" name="price" required></div>
-          <div class="field"><label><input type="checkbox" style="width:auto" [(ngModel)]="draftService.isActive" name="active"> Aktivna usluga</label></div>
-          <div class="row"><button class="btn" [disabled]="busy">Sačuvaj</button><button type="button" class="btn secondary" (click)="resetService()">Očisti</button></div>
+          <div class="field"><label>{{tr('Naziv')}}</label><input [(ngModel)]="draftService.name" name="name" required></div>
+          <div class="field"><label>{{tr('Trajanje (min, korak 15)')}}</label><input type="number" min="15" max="480" step="15" [(ngModel)]="draftService.durationMinutes" name="duration" required></div>
+          <div class="field"><label>{{tr('Cijena (KM)')}}</label><input type="number" min="0" step="0.01" [(ngModel)]="draftService.price" name="price" required></div>
+          <div class="field"><label><input type="checkbox" style="width:auto" [(ngModel)]="draftService.isActive" name="active"> {{tr('Aktivna usluga')}}</label></div>
+          <div class="row"><button class="btn" [disabled]="busy">{{tr('Sačuvaj')}}</button><button type="button" class="btn secondary" (click)="resetService()">{{tr('Očisti')}}</button></div>
         </form><div *ngFor="let s of adminServices" class="row" style="justify-content:space-between;border-bottom:1px solid #edf1f6;padding:9px 0">
-          <span><strong>{{s.name}}</strong><p class="muted">{{s.durationMinutes}} min · {{s.price}} KM · {{s.isActive?'Aktivna':'Sakrivena'}}</p></span>
-          <button class="btn secondary small" (click)="editService(s)">Uredi</button></div>
+          <span><strong>{{s.name}}</strong><p class="muted">{{s.durationMinutes}} min · {{s.price}} KM · {{s.isActive?tr('Aktivna'):tr('Sakrivena')}}</p></span>
+          <button class="btn secondary small" (click)="editService(s)">{{tr('Uredi')}}</button></div>
       </div><div class="panel stack">
-        <h2>{{employeeEditId?'Uredi radnika':'Dodaj radnika'}}</h2>
+        <h2>{{employeeEditId?tr('Uredi radnika'):tr('Dodaj radnika')}}</h2>
         <form (ngSubmit)="saveEmployee()">
-          <div class="field"><label>Ime radnika</label><input [(ngModel)]="draftEmployee.name" name="name" required></div>
-          <div class="field"><label><input type="checkbox" style="width:auto" [(ngModel)]="draftEmployee.isActive" name="active"> Aktivan</label></div>
-          <div class="row"><button class="btn" [disabled]="busy">Sačuvaj</button><button type="button" class="btn secondary" (click)="resetEmployee()">Očisti</button></div>
-        </form><div *ngFor="let e of adminEmployees" class="row" style="justify-content:space-between;border-bottom:1px solid #edf1f6;padding:9px 0"><span><strong>{{e.name}}</strong><p class="muted">{{e.isActive?'Aktivan':'Neaktivan'}}</p></span>
-          <button class="btn secondary small" (click)="editEmployee(e)">Uredi</button></div>
+          <div class="field"><label>{{tr('Ime radnika')}}</label><input [(ngModel)]="draftEmployee.name" name="name" required></div>
+          <div class="field"><label><input type="checkbox" style="width:auto" [(ngModel)]="draftEmployee.isActive" name="active"> {{tr('Aktivan')}}</label></div>
+          <div class="row"><button class="btn" [disabled]="busy">{{tr('Sačuvaj')}}</button><button type="button" class="btn secondary" (click)="resetEmployee()">{{tr('Očisti')}}</button></div>
+        </form><div *ngFor="let e of adminEmployees" class="row" style="justify-content:space-between;border-bottom:1px solid #edf1f6;padding:9px 0"><span><strong>{{e.name}}</strong><p class="muted">{{e.isActive?tr('Aktivan'):tr('Neaktivan')}}</p></span>
+          <button class="btn secondary small" (click)="editEmployee(e)">{{tr('Uredi')}}</button></div>
       </div></div>
       <div class="two"><div class="panel stack">
-        <h2>Radno vrijeme</h2><form (ngSubmit)="saveHour()">
-          <div class="field"><label>Radnik</label><select [(ngModel)]="newHour.employeeId" name="emp" required><option *ngFor="let e of adminEmployees" [value]="e.id">{{e.name}}</option></select></div>
-          <div class="field"><label>Dan</label><select [(ngModel)]="newHour.dayOfWeek" name="day"><option *ngFor="let d of days" [value]="d.value">{{d.label}}</option></select></div>
-          <div class="two"><div class="field"><label>Od</label><input type="time" [(ngModel)]="newHour.start" name="start" required></div><div class="field"><label>Do</label><input type="time" [(ngModel)]="newHour.end" name="end" required></div></div>
-          <button class="btn" [disabled]="busy||!newHour.employeeId">Dodaj radno vrijeme</button>
+        <h2>{{tr('Radno vrijeme')}}</h2><form (ngSubmit)="saveHour()">
+          <div class="field"><label>{{tr('Radnik')}}</label><select [(ngModel)]="newHour.employeeId" name="emp" required><option *ngFor="let e of adminEmployees" [value]="e.id">{{e.name}}</option></select></div>
+          <div class="field"><label>{{tr('Dan')}}</label><select [(ngModel)]="newHour.dayOfWeek" name="day"><option *ngFor="let d of days" [value]="d.value">{{tr(d.label)}}</option></select></div>
+          <div class="two"><div class="field"><label>{{tr('Od')}}</label><input type="time" [(ngModel)]="newHour.start" name="start" required></div><div class="field"><label>{{tr('Do')}}</label><input type="time" [(ngModel)]="newHour.end" name="end" required></div></div>
+          <button class="btn" [disabled]="busy||!newHour.employeeId">{{tr('Dodaj radno vrijeme')}}</button>
         </form><div class="row" style="justify-content:space-between;border-bottom:1px solid #e9edf4;padding-bottom:9px" *ngFor="let h of hours">
           <span>{{employeeName(h.employeeId)}} · {{dayName(h.dayOfWeek)}} · {{h.start.slice(0,5)}}–{{h.end.slice(0,5)}}</span>
-          <button class="btn danger small" (click)="deleteHour(h)">Ukloni</button></div>
+          <button class="btn danger small" (click)="deleteHour(h)">{{tr('Ukloni')}}</button></div>
       </div><div class="panel stack">
-        <h2>Odsustva radnika</h2><form (ngSubmit)="saveTimeOff()">
-          <div class="field"><label>Radnik</label><select [(ngModel)]="newOff.employeeId" name="emp" required><option *ngFor="let e of adminEmployees" [value]="e.id">{{e.name}}</option></select></div>
-          <div class="field"><label>Od</label><input type="datetime-local" [(ngModel)]="newOff.start" name="start" required></div>
-          <div class="field"><label>Do</label><input type="datetime-local" [(ngModel)]="newOff.end" name="end" required></div>
-          <button class="btn" [disabled]="busy||!newOff.employeeId">Dodaj odsustvo</button>
+        <h2>{{tr('Odsustva radnika')}}</h2><form (ngSubmit)="saveTimeOff()">
+          <div class="field"><label>{{tr('Radnik')}}</label><select [(ngModel)]="newOff.employeeId" name="emp" required><option *ngFor="let e of adminEmployees" [value]="e.id">{{e.name}}</option></select></div>
+          <div class="field"><label>{{tr('Od')}}</label><input type="datetime-local" [(ngModel)]="newOff.start" name="start" required></div>
+          <div class="field"><label>{{tr('Do')}}</label><input type="datetime-local" [(ngModel)]="newOff.end" name="end" required></div>
+          <button class="btn" [disabled]="busy||!newOff.employeeId">{{tr('Dodaj odsustvo')}}</button>
         </form><div class="row" style="justify-content:space-between;border-bottom:1px solid #e9edf4;padding-bottom:9px" *ngFor="let off of timeOff">
           <span>{{employeeName(off.employeeId)}}<p class="muted">{{off.startUtc|date:'dd.MM HH:mm'}} – {{off.endUtc|date:'dd.MM HH:mm'}}</p></span>
-          <button class="btn danger small" (click)="deleteTimeOff(off)">Ukloni</button></div>
+          <button class="btn danger small" (click)="deleteTimeOff(off)">{{tr('Ukloni')}}</button></div>
       </div></div>
-      <div class="panel"><div class="heading"><div><h2>Rezervacije</h2><p>Zahtjevi na čekanju, potvrđeni i otkazani termini.</p></div><button class="btn secondary small" (click)="loadAdmin()">Osvježi</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Datum</th><th>Klijent</th><th>Telefon</th><th>Radnik</th><th>Usluga</th><th>Status</th><th>Akcija</th></tr></thead>
+      <div class="panel"><div class="heading"><div><h2>{{tr('Rezervacije')}}</h2><p>{{tr('Zahtjevi na čekanju, potvrđeni i otkazani termini.')}}</p></div><button class="btn secondary small" (click)="loadAdmin()">{{tr('Osvježi')}}</button></div>
+        <div class="table-wrap"><table><thead><tr><th>{{tr('Datum')}}</th><th>{{tr('Klijent')}}</th><th>{{tr('Telefon')}}</th><th>{{tr('Radnik')}}</th><th>{{tr('Usluga')}}</th><th>{{tr('Status')}}</th><th>{{tr('Akcija')}}</th></tr></thead>
         <tbody><tr *ngFor="let a of appointments"><td>{{a.startUtc|date:'dd.MM.yyyy HH:mm'}}</td><td>{{a.customerName}}</td><td>{{a.customerPhone}}</td><td>{{employeeName(a.employeeId)}}</td><td>{{serviceName(a.serviceId)}}</td>
-          <td><span class="tag" [class.off]="a.status==='Cancelled'">{{a.status==='Pending'?'Na čekanju':a.status==='Confirmed'?'Potvrđen':'Otkazan'}}</span></td>
-          <td><button *ngIf="a.status==='Pending'" class="btn green small" [disabled]="busy" (click)="approveAppointment(a)">Potvrdi</button>
-          <button *ngIf="a.status==='Pending'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">Odbij</button>
-          <button *ngIf="a.status==='Confirmed'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">Otkaži</button></td></tr></tbody></table>
-        <p *ngIf="!appointments.length" class="empty">Nema rezervacija.</p></div>
+          <td><span class="tag" [class.off]="a.status==='Cancelled'">{{a.status==='Pending'?tr('Na čekanju'):a.status==='Confirmed'?tr('Potvrđen'):tr('Otkazan')}}</span></td>
+          <td><button *ngIf="a.status==='Pending'" class="btn green small" [disabled]="busy" (click)="approveAppointment(a)">{{tr('Potvrdi')}}</button>
+          <button *ngIf="a.status==='Pending'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">{{tr('Odbij')}}</button>
+          <button *ngIf="a.status==='Confirmed'" class="btn danger small" [disabled]="busy" (click)="cancelAppointment(a)">{{tr('Otkaži')}}</button></td></tr></tbody></table>
+        <p *ngIf="!appointments.length" class="empty">{{tr('Nema rezervacija.')}}</p></div>
       </div>
     </ng-container>
   </ng-container>
-  <p class="footer">{{company}} · Online zakazivanje termina</p>
+  <p class="footer">{{company}} {{tr('· Online zakazivanje termina')}}</p>
 </main>
