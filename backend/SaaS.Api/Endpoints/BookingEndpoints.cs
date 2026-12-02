@@ -39,7 +39,7 @@ public static class BookingEndpoints
             if (service is null || employee is null) return Results.NotFound();
             return Results.Ok(await BookingLogic.AvailableSlots(db, company, service, employee, date));
         });
-        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db) =>
+        pub.MapPost("/appointments", async (string slug, AppointmentRequest req, AppDbContext db, IConfiguration config, IHttpClientFactory clients, ILoggerFactory loggerFactory) =>
         {
             var company = await ApiHelpers.PublicCompany(db, slug, CompanyType.Booking);
             if (company is null) return Results.NotFound();
@@ -70,6 +70,12 @@ public static class BookingEndpoints
             db.Appointments.Add(appointment);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
+            if (!TenantEmail.IsElko(company))
+            {
+                var emailData=TenantEmail.BookingData(company,appointment,service,employee);
+                await TenantEmail.SendAsync(db,config,clients,loggerFactory.CreateLogger("TenantEmail"),company,"BookingReceived",appointment.CustomerEmail,emailData);
+                await TenantEmail.SendAsync(db,config,clients,loggerFactory.CreateLogger("TenantEmail"),company,"BookingAdmin",null,emailData);
+            }
             return Results.Created($"/api/public/{slug}/booking/appointments/{appointment.Id}", new { appointment.Id, appointment.StartUtc, appointment.EndUtc, appointment.Status });
         }).RequireRateLimiting("public-write");
 
@@ -177,7 +183,7 @@ public static class BookingEndpoints
         });
         admin.MapPatch("/appointments/{id:guid}/status", async (
             Guid id, HttpContext ctx, AppointmentStatusRequest req, AppDbContext db,
-            IConfiguration config, ILoggerFactory loggerFactory) =>
+            IConfiguration config, IHttpClientFactory clients, ILoggerFactory loggerFactory) =>
         {
             var co = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Booking);
             if (co is null) return Results.Forbid();
@@ -204,12 +210,15 @@ public static class BookingEndpoints
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
             bool emailSent = false;
-            if (req.Status == AppointmentStatus.Confirmed && !string.IsNullOrWhiteSpace(appt.CustomerEmail))
+            if ((req.Status == AppointmentStatus.Confirmed || !TenantEmail.IsElko(co)) && !string.IsNullOrWhiteSpace(appt.CustomerEmail))
             {
                 var service = await db.Services.FirstOrDefaultAsync(x => x.Id == appt.ServiceId && x.CompanyId == co.Id);
                 var employee = await db.Employees.FirstOrDefaultAsync(x => x.Id == appt.EmployeeId && x.CompanyId == co.Id);
                 if (service is not null && employee is not null)
-                    emailSent = await BookingEmail.SendConfirmationAsync(config, loggerFactory.CreateLogger("BookingEmail"), co, appt, service, employee);
+                {
+                    var sent=await TenantEmail.SendAsync(db,config,clients,loggerFactory.CreateLogger("TenantEmail"),co,req.Status==AppointmentStatus.Confirmed?"BookingConfirmed":"BookingCancelled",appt.CustomerEmail,TenantEmail.BookingData(co,appt,service,employee));
+                    emailSent=sent ?? (req.Status==AppointmentStatus.Confirmed && await BookingEmail.SendConfirmationAsync(config,loggerFactory.CreateLogger("BookingEmail"),co,appt,service,employee));
+                }
             }
             return Results.Ok(new { appt.Id, appt.Status, emailSent });
         });

@@ -1,0 +1,13 @@
+<section class="panel stack">
+<h2>Email postavke — {{companyName}}</h2><p class="muted">Prvo verifikujte domenu u Resendu. Ne unosite API ključ u web panel; koristi se zajednički ključ na backendu.</p>
+<p *ngIf="error" class="error">{{error}}</p><p *ngIf="notice" class="success">{{notice}}</p>
+<form (ngSubmit)="save()" #form="ngForm" class="stack">
+<div class="two"><div class="field"><label>Naziv pošiljaoca</label><input name="senderName" [(ngModel)]="settings.senderName" maxlength="150" required></div>
+<div class="field"><label>Sender email (verifikovana domena)</label><input name="senderEmail" type="email" email [(ngModel)]="settings.senderEmail" required maxlength="254"></div></div>
+<div class="two"><div class="field"><label>Reply-To email</label><input name="replyToEmail" type="email" email [(ngModel)]="settings.replyToEmail" maxlength="254"></div>
+<div class="field"><label>Admin email za obavijesti</label><input name="adminEmail" type="email" email [(ngModel)]="settings.adminEmail" maxlength="254"></div></div>
+<label><input name="enabled" type="checkbox" style="width:auto" [(ngModel)]="settings.isEnabled"> Aktiviraj slanje preko Resenda</label>
+<div class="row"><button class="btn" [disabled]="busy||form.invalid">Sačuvaj email postavke</button><button type="button" class="btn secondary" (click)="load()" [disabled]="busy">Osvježi logove</button></div>
+</form>
+<h3>Posljednjih 100 pokušaja slanja</h3><div class="table-wrap"><table><thead><tr><th>Datum</th><th>Tip</th><th>Prihvaćen</th><th>Rezultat</th></tr></thead><tbody><tr *ngFor="let log of logs"><td>{{log.createdAt|date:'dd.MM.yyyy HH:mm'}}</td><td>{{log.templateType}}</td><td>{{log.accepted?'Da':'Ne'}}</td><td>{{log.result}}</td></tr></tbody></table></div><p *ngIf="!logs.length" class="muted">Nema evidentiranih pokušaja.</p>
+</section>

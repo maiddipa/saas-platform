@@ -35,6 +35,8 @@
       <button class="btn" [disabled]="busy">{{tr('Prijavi se')}}</button>
     </form>
     <ng-container *ngIf="adminLogged">
+<app-email-editor [language]="language"></app-email-editor>
+
       <div class="two"><div class="panel stack">
         <h2>{{serviceEditId?tr('Uredi uslugu'):tr('Dodaj uslugu')}}</h2>
         <form (ngSubmit)="saveService()">

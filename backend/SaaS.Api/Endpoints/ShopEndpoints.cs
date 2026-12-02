@@ -66,7 +66,10 @@ public static class ShopEndpoints
                 order.EstimatedDeliveryDate = ShopEmail.LocalToday(company).AddDays(settings.DeliveryDaysMax ?? 5);
             db.Orders.Add(order);
             await db.SaveChangesAsync();
-            var emailSent = await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, false);
+            var emailData = TenantEmail.OrderData(company, order);
+            var emailSent = await TenantEmail.SendAsync(db, config, clients, loggerFactory.CreateLogger("TenantEmail"), company, "OrderConfirmed", order.CustomerEmail, emailData)
+                ?? await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, false);
+            await TenantEmail.SendAsync(db, config, clients, loggerFactory.CreateLogger("TenantEmail"), company, "OrderAdmin", null, emailData);
             return Results.Created($"/api/public/{slug}/shop/orders/{order.Id}", new { order.Id, order.Total, order.ShippingPrice, order.Status, order.EstimatedDeliveryDate, EmailSent = emailSent, Message = "Narudžba je zaprimljena. Plaćanje pouzećem." });
         });
 
@@ -181,7 +184,8 @@ public static class ShopEndpoints
             var order = await db.Orders.AsNoTracking().Include(o => o.Items).SingleOrDefaultAsync(o => o.Id == id && o.CompanyId == company.Id);
             if (order is null) return Results.NotFound();
             if (order.Status is not (OrderStatus.New or OrderStatus.Shipped)) return Results.Conflict();
-            var sent = await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, order.Status == OrderStatus.Shipped);
+            var sent = await TenantEmail.SendAsync(db, config, clients, loggerFactory.CreateLogger("TenantEmail"), company, order.Status == OrderStatus.Shipped ? "OrderShipped" : "OrderConfirmed", order.CustomerEmail, TenantEmail.OrderData(company,order))
+                ?? await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, order.Status == OrderStatus.Shipped);
             return sent ? Results.Ok(new { emailSent = true }) : Results.Problem("Email nije poslan.", statusCode: 502);
         });
         admin.MapPatch("/orders/{id:guid}/status", async (Guid id, HttpContext ctx, OrderStatusRequest req, AppDbContext db, IConfiguration config, IHttpClientFactory clients, ILoggerFactory loggerFactory) =>
@@ -192,6 +196,7 @@ public static class ShopEndpoints
             var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id && o.CompanyId == company.Id);
             if (order is null) return Results.NotFound();
             if ((req.TrackingNumber?.Length ?? 0) > 200) return Results.BadRequest();
+            var previousStatus = order.Status;
             var newlyShipped = req.Status == OrderStatus.Shipped && order.Status != OrderStatus.Shipped;
             if (req.Status == OrderStatus.Shipped)
             {
@@ -207,8 +212,16 @@ public static class ShopEndpoints
             if (req.Status == OrderStatus.Completed) order.DeliveredAtUtc ??= DateTime.UtcNow;
             order.Status = req.Status;
             await db.SaveChangesAsync();
-            if (newlyShipped)
-                await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, true);
+            if (previousStatus != req.Status)
+            {
+                var kind = req.Status switch { OrderStatus.Shipped => "OrderShipped", OrderStatus.Completed => "OrderCompleted", OrderStatus.Cancelled => "OrderCancelled", _ => null };
+                if (kind is not null)
+                {
+                    var sent = await TenantEmail.SendAsync(db, config, clients, loggerFactory.CreateLogger("TenantEmail"), company, kind, order.CustomerEmail, TenantEmail.OrderData(company,order));
+                    if (sent is null && newlyShipped)
+                        await ShopEmail.SendAsync(config, clients, loggerFactory.CreateLogger("ShopEmail"), company, order, true);
+                }
+            }
             return Results.Ok(order);
         });
     }

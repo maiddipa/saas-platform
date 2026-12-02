@@ -1,3 +1,4 @@
+import { EmailEditorComponent } from './email-editor.component';
 import { translations } from './translations';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ interface Employee { id:string; name:string; isActive:boolean; }
 interface Hour { id:string; employeeId:string; dayOfWeek:string; start:string; end:string; }
 interface TimeOff { id:string; employeeId:string; startUtc:string; endUtc:string; }
 interface Appointment { id:string; employeeId:string; serviceId:string; customerName:string; customerPhone:string; customerEmail?:string; startUtc:string; endUtc:string; status:string; }
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html'})
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,EmailEditorComponent],templateUrl:'./app.component.html'})
 export class AppComponent implements OnInit {
   language:'bs'|'en'|'ar'='bs';
   setLanguage(value:'bs'|'en'|'ar'){this.language=value;localStorage.setItem('booking-web-lang',value);document.documentElement.lang=value;document.documentElement.dir=value==='ar'?'rtl':'ltr';}

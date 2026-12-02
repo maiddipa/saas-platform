@@ -1,0 +1,18 @@
+<details class="panel"><summary style="cursor:pointer;font-weight:700">{{l('Personalizacija emailova','Email templates','تخصيص البريد الإلكتروني')}}</summary>
+<div class="editor" style="margin-top:16px">
+  <p *ngIf="settings">{{l('Pošiljalac','Sender','المرسل')}}: {{settings.senderName}} &lt;{{settings.senderEmail}}&gt; · {{settings.isEnabled?l('Aktivno','Enabled','مفعل'):l('Nije aktivno','Disabled','غير مفعل')}}</p>
+  <p *ngIf="busy">{{l('Učitavanje…','Loading…','جارٍ التحميل…')}}</p>
+  <p *ngIf="error" class="error">{{error}}</p><p *ngIf="message" class="ok">{{message}}</p>
+  <button type="button" class="btn secondary" (click)="load()" [disabled]="busy">{{l('Osvježi','Refresh','تحديث')}}</button>
+  <label *ngIf="data">{{l('Tip emaila','Email type','نوع البريد')}}<select [ngModel]="selected" (ngModelChange)="choose($event)" [disabled]="busy"><option *ngFor="let t of data.templates" [value]="t.templateType">{{title(t.templateType)}}</option></select></label>
+  <form *ngIf="draft as d" (ngSubmit)="save()" #form="ngForm" class="editor">
+    <label>{{l('Predmet','Subject','الموضوع')}}<input name="subject" [(ngModel)]="d.subject" maxlength="250" required></label>
+    <label>{{l('Sadržaj','Message','المحتوى')}}<textarea name="body" [(ngModel)]="d.bodyText" maxlength="12000" required></textarea></label>
+    <div class="controls"><button type="button" *ngFor="let key of data?.tokens" (click)="append(key)">{{token(key)}}</button></div>
+    <label>{{l('URL logotipa (HTTPS)','Logo URL (HTTPS)','رابط الشعار')}}<input name="logo" [(ngModel)]="d.logoUrl" maxlength="2048"></label>
+    <label>{{l('Boja brenda','Brand colour','لون العلامة')}}<input name="color" type="color" [(ngModel)]="d.primaryColor"></label>
+    <p>{{l('Podaci narudžbe ili termina se automatski dodaju na kraj emaila.','Order or appointment details are automatically appended.','تضاف تفاصيل الطلب أو الموعد تلقائيًا في نهاية الرسالة.')}}</p>
+    <div class="preview" [style.border-top-color]="d.primaryColor"><img *ngIf="d.logoUrl && d.logoUrl.startsWith('https://')" [src]="d.logoUrl" alt="Logo" referrerpolicy="no-referrer"><h3>{{expand(d.subject)}}</h3><pre>{{previewBody()}}</pre></div>
+    <div class="controls"><button [disabled]="form.invalid||busy">{{l('Sačuvaj predložak','Save template','حفظ القالب')}}</button><button type="button" (click)="test()" [disabled]="busy">{{l('Pošalji test sa sačuvanim predloškom','Send test using saved template','إرسال اختبار بالقالب المحفوظ')}}</button></div>
+  </form>
+</div></details>

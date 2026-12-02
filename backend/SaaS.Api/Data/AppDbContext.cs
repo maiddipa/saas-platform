@@ -5,6 +5,9 @@ namespace SaaS.Api.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    public DbSet<CompanyEmailSettings> CompanyEmailSettings => Set<CompanyEmailSettings>();
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<CompanyEmailDeliveryLog> CompanyEmailDeliveryLogs => Set<CompanyEmailDeliveryLog>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
@@ -19,6 +22,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<CompanyEmailSettings>().HasKey(x => x.CompanyId);
+        b.Entity<EmailTemplate>().HasKey(x => new { x.CompanyId, x.TemplateType });
+        b.Entity<CompanyEmailSettings>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId);
+        b.Entity<EmailTemplate>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId);
+        b.Entity<CompanyEmailDeliveryLog>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId);
+        b.Entity<CompanyEmailDeliveryLog>().HasIndex(x => new { x.CompanyId, x.CreatedAt });
         b.Entity<Company>().HasIndex(x => x.Slug).IsUnique();
         b.Entity<AppUser>().HasIndex(x => x.Email).IsUnique();
         b.Entity<AppUser>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);

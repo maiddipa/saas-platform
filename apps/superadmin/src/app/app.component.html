@@ -51,6 +51,7 @@
         <button type="button" class="btn secondary" (click)="editingAdminId='';editingPassword=''">Odustani</button></div>
     </form>
   </div>
+  <app-company-email *ngIf="managingCompany as co" [companyId]="co.id" [companyName]="co.name"></app-company-email>
   <div class="two">
     <form class="panel" (ngSubmit)="createCompany()">
       <h2 style="margin-bottom:20px">Nova firma</h2>

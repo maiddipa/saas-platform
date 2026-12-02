@@ -1,3 +1,4 @@
+import { EmailEditorComponent } from './email-editor.component';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { config, cloudinary } from './config';
 interface Product { id:string; name:string; description:string; price:number; imageUrl?:string; isActive:boolean; }
 interface OrderItem { productName:string; quantity:number; unitPrice:number; }
 interface Order { id:string; customerName:string; customerPhone:string; address:string; note?:string; total:number; status:string; createdAtUtc:string; items:OrderItem[]; }
-@Component({selector:'app-root', standalone:true, imports:[CommonModule,FormsModule], templateUrl:'./app.component.html'})
+@Component({selector:'app-root', standalone:true, imports:[CommonModule,FormsModule,EmailEditorComponent], templateUrl:'./app.component.html'})
 export class AppComponent implements OnInit {
   private api = inject(ApiService); private http = inject(HttpClient);
   company = config.companyName;

@@ -1,3 +1,4 @@
+import { CompanyEmailComponent } from './company-email.component';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +8,7 @@ interface Company { id:string; name:string; slug:string; type:'Shop'|'Booking'; 
 interface CompanyAdmin { id:string; email:string; companyId:string; }
 interface Stats { companies:number; active:number; shops:number; bookings:number; }
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule],
+  selector: 'app-root', standalone: true, imports:[CommonModule,FormsModule,CompanyEmailComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnInit {

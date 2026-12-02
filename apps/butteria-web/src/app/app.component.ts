@@ -1,3 +1,4 @@
+import { EmailEditorComponent } from './email-editor.component';
 import { translations } from './translations';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,7 +14,7 @@ const blankCheckout = () => ({customerName:'',customerPhone:'',customerEmail:'',
 const blankProduct = () => ({name:'',description:'',price:0,imageUrl:'',isActive:true,weightGrams:null as number|null,ingredients:'',allergens:''});
 const blankSettings = () => ({shopName:'Butteria',shopEmail:'',shippingPrice:null as number|null,freeShippingFrom:null as number|null,minimumOrderAmount:0,deliveryDaysMin:2,deliveryDaysMax:5,isActive:false});
 
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html'})
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,EmailEditorComponent],templateUrl:'./app.component.html'})
 export class AppComponent implements OnInit {
   language:'bs'|'en'='bs';
   setLanguage(value:'bs'|'en'){this.language=value;localStorage.setItem('butteria-web-lang',value);document.documentElement.lang=value;document.documentElement.dir='ltr';}

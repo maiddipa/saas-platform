@@ -37,6 +37,8 @@
       <button class="btn" [disabled]="busy">Prijavi se</button>
     </form>
     <ng-container *ngIf="adminLogged">
+<app-email-editor></app-email-editor>
+
       <div class="two">
         <form class="panel" (ngSubmit)="saveProduct()">
           <h2 style="margin-bottom:20px">{{editId?'Uredi proizvod':'Dodaj proizvod'}}</h2>
