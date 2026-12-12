@@ -18,6 +18,10 @@ public static class TenantEmail
         : ["companyName","customerName","appointmentNumber","appointmentDate","appointmentTime","serviceName","employeeName","price"];
     public static EmailTemplate Default(Company co,string kind)
     {
+        if(co.Slug.Equals("maid-dipa",StringComparison.OrdinalIgnoreCase) && kind.StartsWith("Booking")){
+            var title=kind switch {"BookingReceived"=>"Appointment request received","BookingConfirmed"=>"Appointment confirmed","BookingCancelled"=>"Appointment cancelled",_=>"New appointment request"};
+            return new EmailTemplate{CompanyId=co.Id,TemplateType=kind,Subject=title+" – {{companyName}}",BodyText="Dear {{customerName}},\n\n"+title+".\n\nKind regards,\n{{companyName}}"};
+        }
         var subject=kind switch {
             "OrderConfirmed"=>"Potvrda narudžbe","OrderShipped"=>"Paket je poslan","OrderCompleted"=>"Narudžba završena","OrderCancelled"=>"Narudžba otkazana","OrderAdmin"=>"Nova narudžba",
             "BookingReceived"=>"Termin zaprimljen","BookingConfirmed"=>"Termin potvrđen","BookingCancelled"=>"Termin otkazan",_=>"Novi termin"};
@@ -32,6 +36,8 @@ public static class TenantEmail
         Regex.Replace(template,@"\{\{([^{}]+)\}\}",m=>data.GetValueOrDefault(m.Groups[1].Value,""));
     public static string Details(Company co,string kind,Dictionary<string,string> data) => co.Type==CompanyType.Shop
         ? Expand("\n\nBroj narudžbe: {{orderNumber}}\n{{orderItems}}\nDostava: {{shipping}} KM\nUkupno: {{total}} KM"+(kind=="OrderCancelled"?"\nNarudžba je otkazana.":kind=="OrderCompleted"?"\nNarudžba je završena.":"\nOčekivana dostava: {{deliveryDate}}\nPraćenje: {{trackingNumber}}\nPlaćanje pouzećem. Molimo pripremite navedeni iznos prilikom dostave."),data)
+        : co.Slug.Equals("maid-dipa",StringComparison.OrdinalIgnoreCase)
+        ? Expand("\n\nBooking: {{appointmentNumber}}\nDate: {{appointmentDate}}\nTime: {{appointmentTime}}\nService: {{serviceName}}\nConsultant: {{employeeName}}\nPrice: {{price}} EUR",data)
         : Expand("\n\nRezervacija: {{appointmentNumber}}\nDatum: {{appointmentDate}}\nVrijeme: {{appointmentTime}}\nUsluga: {{serviceName}}\nTerapeut: {{employeeName}}\nCijena: {{price}} KM",data);
     static string Html(string text,EmailTemplate t)
     {
