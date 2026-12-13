@@ -30,7 +30,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
-var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).Concat(new[] { "https://maiddipa.de", "https://www.maiddipa.de", "https://maid-dipa-website.pages.dev" }).Distinct().ToArray();
+var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).Concat(new[] { "https://maiddipa.de", "https://www.maiddipa.de", "https://maid-dipa-website.pages.dev", "https://butteria.ba", "https://www.butteria.ba", "https://butteria-web.pages.dev" }).Distinct().ToArray();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader()));
 builder.Services.AddRateLimiter(options =>
