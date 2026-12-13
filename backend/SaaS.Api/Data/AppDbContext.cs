@@ -46,6 +46,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<BookingService>().Property(x => x.Price).HasPrecision(12, 2);
         b.Entity<BookingWorkingHour>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.DayOfWeek });
         b.Entity<BookingTimeOff>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartUtc });
+        b.Entity<BookingAppointment>().Property<string>("MeetingLocation").HasMaxLength(300).IsRequired(false);
         b.Entity<BookingAppointment>().HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartUtc });
         b.Entity<ShopOrderItem>().HasIndex(x => x.CompanyId);
         b.Entity<BookingService>().HasIndex(x => x.CompanyId);
