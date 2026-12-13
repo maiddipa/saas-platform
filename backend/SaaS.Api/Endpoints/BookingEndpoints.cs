@@ -12,7 +12,7 @@ public static class BookingEndpoints
     public record EmployeeRequest(string Name, bool IsActive = true);
     public record WorkingHourRequest(Guid EmployeeId, DayOfWeek DayOfWeek, TimeOnly Start, TimeOnly End);
     public record TimeOffRequest(Guid EmployeeId, DateTime StartUtc, DateTime EndUtc);
-    public record AppointmentRequest(Guid ServiceId, Guid EmployeeId, DateTime StartUtc, string CustomerName, string CustomerPhone, string? CustomerEmail);
+    public record AppointmentRequest(Guid ServiceId, Guid EmployeeId, DateTime StartUtc, string CustomerName, string CustomerPhone, string? CustomerEmail, string? MeetingLocation = null);
     public record AppointmentStatusRequest(AppointmentStatus Status);
 
     public static void MapBookingEndpoints(this WebApplication app)
@@ -44,7 +44,7 @@ public static class BookingEndpoints
             var company = await ApiHelpers.PublicCompany(db, slug, CompanyType.Booking);
             if (company is null) return Results.NotFound();
             if (!ApiHelpers.ValidName(req.CustomerName) || !ApiHelpers.ValidName(req.CustomerPhone, 40)
-                || (req.CustomerEmail?.Length ?? 0) > 254 || req.StartUtc.Kind != DateTimeKind.Utc)
+                || (req.MeetingLocation?.Length ?? 0) > 300 || (req.CustomerEmail?.Length ?? 0) > 254 || req.StartUtc.Kind != DateTimeKind.Utc)
                 return Results.BadRequest(new { error = "Neispravno ime, telefon ili datum." });
             if (!string.IsNullOrWhiteSpace(req.CustomerEmail) && !System.Net.Mail.MailAddress.TryCreate(req.CustomerEmail, out _))
                 return Results.BadRequest(new { error = "Email nije ispravan." });
@@ -68,6 +68,7 @@ public static class BookingEndpoints
                 CustomerName = req.CustomerName.Trim(), CustomerPhone = req.CustomerPhone.Trim(), CustomerEmail = req.CustomerEmail?.Trim()
             };
             db.Appointments.Add(appointment);
+            db.Entry(appointment).Property<string>("MeetingLocation").CurrentValue = company.Slug == "maid-dipa" ? req.MeetingLocation?.Trim() : null;
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
             if (!TenantEmail.IsElko(company))
@@ -179,7 +180,10 @@ public static class BookingEndpoints
         admin.MapGet("/appointments", async (HttpContext ctx, AppDbContext db) =>
         {
             var co = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Booking);
-            return co is null ? Results.Forbid() : Results.Ok(await db.Appointments.Where(x => x.CompanyId == co.Id).OrderByDescending(x => x.StartUtc).Take(300).ToListAsync());
+            if (co is null) return Results.Forbid();
+            var query = db.Appointments.Where(x => x.CompanyId == co.Id).OrderByDescending(x => x.StartUtc).Take(300);
+            if (co.Slug != "maid-dipa") return Results.Ok(await query.ToListAsync());
+            return Results.Ok(await query.Select(x=>new {x.Id,x.CompanyId,x.ServiceId,x.EmployeeId,x.StartUtc,x.EndUtc,x.CustomerName,x.CustomerPhone,x.CustomerEmail,x.Status,MeetingLocation=EF.Property<string>(x,"MeetingLocation")}).ToListAsync());
         });
         admin.MapPatch("/appointments/{id:guid}/status", async (
             Guid id, HttpContext ctx, AppointmentStatusRequest req, AppDbContext db,
