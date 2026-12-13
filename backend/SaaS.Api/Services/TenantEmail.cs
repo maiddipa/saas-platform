@@ -79,7 +79,7 @@ public static class TenantEmail
             var subject=Expand(t.Subject,data).Replace("\r"," ").Replace("\n"," ");
             if(subject.Length>240)subject=subject[..240];
             var body=Expand(t.BodyText,data)+Details(co,kind,data);
-            var key=config["Email:ResendApiKey"];bool accepted=false;string result="Missing API key";
+            var key=config["Email:ResendApiKey"]?.Trim();bool accepted=false;string result="Missing API key";
             if(!string.IsNullOrWhiteSpace(key))
             {
                 try {
@@ -92,8 +92,10 @@ public static class TenantEmail
                     req.Content=JsonContent.Create(payload);
                     using var response=await client.SendAsync(req);
                     accepted=response.IsSuccessStatusCode;result="HTTP "+(int)response.StatusCode;
-                }catch(Exception ex){result=ex.GetType().Name;}
+                    if(!accepted) logger.LogWarning("Resend rejected email for tenant {Tenant}: HTTP {Status}",co.Slug,(int)response.StatusCode);
+                }catch(Exception ex){result=ex.GetType().Name;logger.LogWarning("Resend request failed for tenant {Tenant}: {Type}",co.Slug,result);}
             }
+            if(!accepted) logger.LogWarning("Email delivery failed for tenant {Tenant}: {Result}",co.Slug,result);
             try{
                 await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO public.\"CompanyEmailDeliveryLogs\" (\"Id\",\"CompanyId\",\"TemplateType\",\"Accepted\",\"Result\",\"CreatedAt\") VALUES ({Guid.NewGuid()},{co.Id},{kind},{accepted},{result},{DateTime.UtcNow})");
             }catch(Exception ex){logger.LogWarning("Email log failed: {Type}",ex.GetType().Name);}
