@@ -65,6 +65,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.EnsureCreatedAsync();
     await ShopSchema.EnsureAsync(db);
+    await db.Database.ExecuteSqlRawAsync("""ALTER TABLE public."Appointments" ADD COLUMN IF NOT EXISTS "MeetingLocation" varchar(300);""");
     await db.Database.ExecuteSqlRawAsync("""
         CREATE TABLE IF NOT EXISTS public."CompanyEmailSettings" (
             "CompanyId" uuid PRIMARY KEY REFERENCES public."Companies" ("Id") ON DELETE CASCADE,
