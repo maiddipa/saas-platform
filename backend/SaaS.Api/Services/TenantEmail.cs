@@ -9,12 +9,14 @@ using SaaS.Api.Models;
 namespace SaaS.Api.Services;
 public static class TenantEmail
 {
+    static bool coIsMaid(Company c) => c.Slug.Equals("maid-dipa",StringComparison.OrdinalIgnoreCase);
     public static bool IsElko(Company c) => c.Slug.Equals("hidzama-elko",StringComparison.OrdinalIgnoreCase);
     public static string[] Types(Company c) => c.Type == CompanyType.Shop
         ? ["OrderConfirmed","OrderShipped","OrderCompleted","OrderCancelled","OrderAdmin"]
         : IsElko(c) ? ["BookingConfirmed"] : ["BookingReceived","BookingConfirmed","BookingCancelled","BookingAdmin"];
     public static string[] Tokens(Company c) => c.Type == CompanyType.Shop
         ? ["companyName","customerName","orderNumber","orderItems","subtotal","shipping","total","deliveryDate","trackingNumber"]
+        : coIsMaid(c) ? ["companyName","customerName","appointmentNumber","appointmentDate","appointmentTime","serviceName","employeeName","price","meetingLocation"]
         : ["companyName","customerName","appointmentNumber","appointmentDate","appointmentTime","serviceName","employeeName","price"];
     public static EmailTemplate Default(Company co,string kind)
     {
@@ -37,7 +39,7 @@ public static class TenantEmail
     public static string Details(Company co,string kind,Dictionary<string,string> data) => co.Type==CompanyType.Shop
         ? Expand("\n\nBroj narudžbe: {{orderNumber}}\n{{orderItems}}\nDostava: {{shipping}} KM\nUkupno: {{total}} KM"+(kind=="OrderCancelled"?"\nNarudžba je otkazana.":kind=="OrderCompleted"?"\nNarudžba je završena.":"\nOčekivana dostava: {{deliveryDate}}\nPraćenje: {{trackingNumber}}\nPlaćanje pouzećem. Molimo pripremite navedeni iznos prilikom dostave."),data)
         : co.Slug.Equals("maid-dipa",StringComparison.OrdinalIgnoreCase)
-        ? Expand("\n\nBooking: {{appointmentNumber}}\nDate: {{appointmentDate}}\nTime: {{appointmentTime}}\nService: {{serviceName}}\nConsultant: {{employeeName}}\nPrice: {{price}} EUR",data)
+        ? Expand("\n\nBooking: {{appointmentNumber}}\nDate: {{appointmentDate}}\nTime: {{appointmentTime}}\nService: {{serviceName}}\nConsultant: {{employeeName}}\nPrice: {{price}} EUR",data) + (string.IsNullOrWhiteSpace(data.GetValueOrDefault("meetingLocation")) ? "" : "\nMeeting location: " + data["meetingLocation"])
         : Expand("\n\nRezervacija: {{appointmentNumber}}\nDatum: {{appointmentDate}}\nVrijeme: {{appointmentTime}}\nUsluga: {{serviceName}}\nTerapeut: {{employeeName}}\nCijena: {{price}} KM",data);
     static string Html(string text,EmailTemplate t)
     {
@@ -60,7 +62,7 @@ public static class TenantEmail
     public static Dictionary<string,string> Sample(Company co) => Tokens(co).ToDictionary(x=>x,x=>x switch {
         "companyName"=>co.Name,"customerName"=>"Amir Primjer","orderNumber"=>"TEST-001","orderItems"=>"2 × Primjer proizvoda: 20.00 KM",
         "subtotal"=>"20.00","shipping"=>"5.00","total"=>"25.00","deliveryDate"=>"10.12.2026.","trackingNumber"=>"TEST",
-        "appointmentNumber"=>"TEST-001","appointmentDate"=>"10.12.2026.","appointmentTime"=>"14:30","serviceName"=>"Primjer usluge","employeeName"=>"Primjer terapeuta","price"=>"30.00",_=>"—"});
+        "meetingLocation"=>"Online / Microsoft Teams","appointmentNumber"=>"TEST-001","appointmentDate"=>"10.12.2026.","appointmentTime"=>"14:30","serviceName"=>"Primjer usluge","employeeName"=>"Primjer terapeuta","price"=>"30.00",_=>"—"});
     // null: no tenant config; preserve legacy sender for existing flows.
     public static async Task<bool?> SendAsync(AppDbContext db,IConfiguration config,IHttpClientFactory clients,ILogger logger,Company co,string kind,string? recipient,Dictionary<string,string> data,bool test=false)
     {
@@ -72,6 +74,8 @@ public static class TenantEmail
             if(!test && kind.EndsWith("Admin"))recipient=settings.AdminEmail;
             if(!ShopEmail.ValidEmail(recipient)||!ShopEmail.ValidEmail(settings.SenderEmail))return false;
             var t=await db.EmailTemplates.AsNoTracking().SingleOrDefaultAsync(x=>x.CompanyId==co.Id&&x.TemplateType==kind)??Default(co,kind);
+            if(coIsMaid(co) && !test && kind.StartsWith("Booking") && Guid.TryParse(data.GetValueOrDefault("appointmentNumber"),out var appointmentId))
+                data["meetingLocation"]=await db.Appointments.Where(a=>a.Id==appointmentId&&a.CompanyId==co.Id).Select(a=>EF.Property<string>(a,"MeetingLocation")).SingleOrDefaultAsync()??"";
             var subject=Expand(t.Subject,data).Replace("\r"," ").Replace("\n"," ");
             if(subject.Length>240)subject=subject[..240];
             var body=Expand(t.BodyText,data)+Details(co,kind,data);
