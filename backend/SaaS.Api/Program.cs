@@ -30,7 +30,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
-var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).Concat(new[] { "https://maiddipa.de", "https://www.maiddipa.de", "https://maid-dipa-website.pages.dev", "https://butteria.ba", "https://www.butteria.ba", "https://butteria-web.pages.dev" }).Distinct().ToArray();
+var origins = (builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).Concat(new[] { "https://maiddipa.de", "https://www.maiddipa.de", "https://maid-dipa-website.pages.dev", "https://butteria.ba", "https://www.butteria.ba", "https://butteria-web.pages.dev", "https://alternativa-web.onrender.com" }).Distinct().ToArray();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader()));
 builder.Services.AddRateLimiter(options =>
@@ -57,6 +57,7 @@ app.MapAuthEndpoints();
 app.MapShopEndpoints();
 app.MapEmailEndpoints();
 app.MapBookingEndpoints();
+app.MapAlternativaMedia();
 
 // Za MVP automatski kreira šemu. Pri prelasku na produkciju: EF migracije prije prve šeme.
 using (var scope = app.Services.CreateScope())
