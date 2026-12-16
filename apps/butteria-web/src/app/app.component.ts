@@ -23,7 +23,16 @@ export class AppComponent implements OnInit {
 
   private api=inject(ApiService);
   private readonly base='/api/public/butteria/shop';
-  mode:'store'|'admin'='store'; tab:'products'|'orders'|'settings'='products';
+  mode:'store'|'admin'='store'; tab:'products'|'orders'|'settings'|'reports'='products';
+  reportFrom=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Sarajevo'}).slice(0,7)+'-01';
+  reportTo=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Sarajevo'});
+  reportGroup='month'; reportBusy=false; reportError='';
+  reportRows:{period:string;orders:number;completed:number;cancelled:number;pending:number;revenue:number;shipping:number;pendingValue:number}[]=[];
+  get reportTotal(){return this.reportRows.reduce((a,b)=>a+b.revenue,0);}
+  get reportCompleted(){return this.reportRows.reduce((a,b)=>a+b.completed,0);}
+  get reportShipping(){return this.reportRows.reduce((a,b)=>a+b.shipping,0);}
+  get reportMax(){return Math.max(1,...this.reportRows.map(x=>x.revenue));}
+  async loadReport(){if(this.reportBusy)return;this.reportRows=[];this.reportError='';if(!this.reportFrom||!this.reportTo||this.reportFrom>this.reportTo){this.reportError='Provjerite datume / Check dates';return;}this.reportBusy=true;try{const q=new URLSearchParams({from:this.reportFrom,to:this.reportTo,group:this.reportGroup});this.reportRows=await firstValueFrom(this.api.get<typeof this.reportRows>('/api/admin/shop/sales-report?'+q.toString()));}catch(e){this.reportError=errorText(e);}finally{this.reportBusy=false;}}
   authenticated=false; email=''; password=''; busy=false; loading=true; error='';
   adminError=''; adminNotice=''; adminBusy=false;
   products:Product[]=[]; adminProducts:Product[]=[]; orders:Order[]=[];
@@ -59,7 +68,7 @@ export class AppComponent implements OnInit {
     if(r.role!=='CompanyAdmin')throw new Error(this.tr('Potreban je račun administratora Butteria prodavnice.'));
     this.api.setToken(r.token);await this.verifyTenant();this.authenticated=true;this.password='';await this.loadAdmin();
   }catch(e){this.api.clearToken();this.authenticated=false;this.adminError=e instanceof Error&&!(e as {status?:number}).status?e.message:errorText(e);}finally{this.adminBusy=false;}}
-  logout(){this.api.clearToken();this.authenticated=false;this.adminProducts=[];this.orders=[];this.activeOrder=null;this.settingsDraft=blankSettings();this.resetDraft();this.password='';}
+  logout(){this.api.clearToken();this.authenticated=false;this.adminProducts=[];this.orders=[];this.reportRows=[];this.activeOrder=null;this.settingsDraft=blankSettings();this.resetDraft();this.password='';}
   async loadAdmin(){this.adminError='';try{
     const [products,orders]=await Promise.all([firstValueFrom(this.api.get<Product[]>('/api/admin/shop/products')),firstValueFrom(this.api.get<Order[]>('/api/admin/shop/orders'))]);
     this.adminProducts=products;this.orders=orders;
