@@ -171,6 +171,29 @@ public static class ShopEndpoints
             var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);
             return company is null ? Results.Forbid() : Results.Ok(await db.Orders.AsNoTracking().Include(x => x.Items).Where(o => o.CompanyId == company.Id).OrderByDescending(o => o.CreatedAtUtc).Take(200).ToListAsync());
         });
+        admin.MapGet("/sales-report", async (DateOnly from, DateOnly to, string group, HttpContext ctx, AppDbContext db) =>
+        {
+            var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);
+            if (company is null) return Results.Forbid();
+            if (to < from || to == DateOnly.MaxValue || group is not ("week" or "month" or "year")) return Results.BadRequest("Invalid date range or grouping.");
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(company.TimeZoneId);
+            var start = TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue), tz);
+            var end = TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue), tz);
+            var orders = await db.Orders.AsNoTracking().Where(o => o.CompanyId == company.Id && o.CreatedAtUtc >= start && o.CreatedAtUtc < end)
+                .Select(o => new { o.CreatedAtUtc, o.Status, o.Total, o.ShippingPrice }).ToListAsync();
+            var rows = orders.GroupBy(o => {
+                var d = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(o.CreatedAtUtc, DateTimeKind.Utc), tz);
+                return group == "week" ? $"{System.Globalization.ISOWeek.GetYear(d):D4}-W{System.Globalization.ISOWeek.GetWeekOfYear(d):D2}" : group == "month" ? d.ToString("yyyy-MM") : d.ToString("yyyy");
+            }).OrderBy(g => g.Key).Select(g => new {
+                period = g.Key, orders = g.Count(), completed = g.Count(o => o.Status == OrderStatus.Completed),
+                cancelled = g.Count(o => o.Status == OrderStatus.Cancelled),
+                pending = g.Count(o => o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled),
+                revenue = g.Where(o => o.Status == OrderStatus.Completed).Sum(o => o.Total - o.ShippingPrice),
+                shipping = g.Where(o => o.Status == OrderStatus.Completed).Sum(o => o.ShippingPrice),
+                pendingValue = g.Where(o => o.Status != OrderStatus.Completed && o.Status != OrderStatus.Cancelled).Sum(o => o.Total - o.ShippingPrice)
+            }).ToList();
+            return Results.Ok(rows);
+        });
         admin.MapGet("/orders/{id:guid}", async (Guid id, HttpContext ctx, AppDbContext db) =>
         {
             var company = await ApiHelpers.AdminCompany(db, ctx.User, CompanyType.Shop);
