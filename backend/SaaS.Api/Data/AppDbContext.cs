@@ -56,6 +56,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<ShopOrderItem>().HasIndex(x => x.CompanyId);
         b.Entity<BookingService>().HasIndex(x => x.CompanyId);
         b.Entity<BookingEmployee>().HasIndex(x => x.CompanyId);
+        b.Entity<AutohausVehicle>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<AutohausPart>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<AutohausWorkshopService>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<AutohausBooking>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<AutohausInquiry>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<AutohausVehicle>().HasIndex(x => new { x.CompanyId, x.IsPublished });
         b.Entity<AutohausVehicle>().Property(x => x.Price).HasPrecision(12, 2);
         b.Entity<AutohausPart>().HasIndex(x => new { x.CompanyId, x.IsActive });
