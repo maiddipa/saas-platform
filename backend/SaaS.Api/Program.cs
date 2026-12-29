@@ -57,6 +57,7 @@ app.MapAuthEndpoints();
 app.MapShopEndpoints();
 app.MapEmailEndpoints();
 app.MapBookingEndpoints();
+app.MapAutohausEndpoints();
 app.MapAlternativaMedia();
 
 // Za MVP automatski kreira šemu. Pri prelasku na produkciju: EF migracije prije prve šeme.
@@ -66,6 +67,52 @@ using (var scope = app.Services.CreateScope())
     await db.Database.EnsureCreatedAsync();
     await ShopSchema.EnsureAsync(db);
     await db.Database.ExecuteSqlRawAsync("""ALTER TABLE public."Appointments" ADD COLUMN IF NOT EXISTS "MeetingLocation" varchar(300);""");
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS public."AutohausVehicles" (
+          "Id" uuid PRIMARY KEY, "CompanyId" uuid NOT NULL REFERENCES public."Companies"("Id") ON DELETE CASCADE,
+          "Title" varchar(180) NOT NULL, "Make" varchar(80) NOT NULL, "Model" varchar(100) NOT NULL,
+          "Year" integer NOT NULL, "MileageKm" integer NOT NULL DEFAULT 0, "Fuel" varchar(40) NOT NULL,
+          "Transmission" varchar(40) NOT NULL, "PowerKw" integer, "Price" numeric(12,2) NOT NULL,
+          "Currency" varchar(3) NOT NULL DEFAULT 'BAM', "Description" text NOT NULL DEFAULT '',
+          "ImageUrl" varchar(2048), "IsPublished" boolean NOT NULL DEFAULT false,
+          "CreatedAtUtc" timestamptz NOT NULL DEFAULT now(), "UpdatedAtUtc" timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS "IX_AutohausVehicles_CompanyId_IsPublished" ON public."AutohausVehicles" ("CompanyId","IsPublished");
+        CREATE TABLE IF NOT EXISTS public."AutohausParts" (
+          "Id" uuid PRIMARY KEY, "CompanyId" uuid NOT NULL REFERENCES public."Companies"("Id") ON DELETE CASCADE,
+          "Name" varchar(180) NOT NULL, "Sku" varchar(80), "Description" text NOT NULL DEFAULT '',
+          "Price" numeric(12,2) NOT NULL, "Currency" varchar(3) NOT NULL DEFAULT 'BAM',
+          "ImageUrl" varchar(2048), "StockQuantity" integer NOT NULL DEFAULT 0,
+          "IsActive" boolean NOT NULL DEFAULT true, "CreatedAtUtc" timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS "IX_AutohausParts_CompanyId_IsActive" ON public."AutohausParts" ("CompanyId","IsActive");
+        CREATE TABLE IF NOT EXISTS public."AutohausWorkshopServices" (
+          "Id" uuid PRIMARY KEY, "CompanyId" uuid NOT NULL REFERENCES public."Companies"("Id") ON DELETE CASCADE,
+          "Name" varchar(160) NOT NULL, "Description" varchar(2000) NOT NULL DEFAULT '',
+          "DurationMinutes" integer NOT NULL DEFAULT 60, "PriceFrom" numeric(12,2),
+          "IsDiagnostic" boolean NOT NULL DEFAULT false, "IsActive" boolean NOT NULL DEFAULT true
+        );
+        CREATE INDEX IF NOT EXISTS "IX_AutohausWorkshopServices_CompanyId_IsActive" ON public."AutohausWorkshopServices" ("CompanyId","IsActive");
+        CREATE TABLE IF NOT EXISTS public."AutohausBookings" (
+          "Id" uuid PRIMARY KEY, "CompanyId" uuid NOT NULL REFERENCES public."Companies"("Id") ON DELETE CASCADE,
+          "VehicleId" uuid REFERENCES public."AutohausVehicles"("Id") ON DELETE SET NULL,
+          "Kind" varchar(24) NOT NULL, "ServiceName" varchar(160) NOT NULL,
+          "StartUtc" timestamptz NOT NULL, "EndUtc" timestamptz NOT NULL,
+          "CustomerName" varchar(150) NOT NULL, "CustomerPhone" varchar(40) NOT NULL,
+          "CustomerEmail" varchar(254), "Message" varchar(2000),
+          "Status" varchar(24) NOT NULL DEFAULT 'Pending', "CreatedAtUtc" timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS "IX_AutohausBookings_CompanyId_StartUtc_Status" ON public."AutohausBookings" ("CompanyId","StartUtc","Status");
+        CREATE TABLE IF NOT EXISTS public."AutohausInquiries" (
+          "Id" uuid PRIMARY KEY, "CompanyId" uuid NOT NULL REFERENCES public."Companies"("Id") ON DELETE CASCADE,
+          "VehicleId" uuid REFERENCES public."AutohausVehicles"("Id") ON DELETE SET NULL,
+          "Kind" varchar(24) NOT NULL, "CustomerName" varchar(150) NOT NULL,
+          "CustomerPhone" varchar(40) NOT NULL, "CustomerEmail" varchar(254),
+          "Message" varchar(2000), "Status" varchar(24) NOT NULL DEFAULT 'New',
+          "CreatedAtUtc" timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS "IX_AutohausInquiries_CompanyId_CreatedAtUtc" ON public."AutohausInquiries" ("CompanyId","CreatedAtUtc");
+        """);
     await db.Database.ExecuteSqlRawAsync("""
         CREATE TABLE IF NOT EXISTS public."CompanyEmailSettings" (
             "CompanyId" uuid PRIMARY KEY REFERENCES public."Companies" ("Id") ON DELETE CASCADE,
