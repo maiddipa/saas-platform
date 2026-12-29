@@ -24,6 +24,25 @@ saas-platform/
 
 **Šta još nije implementirano:** plaćanje karticom, fakture/pretplate, email/SMS podsjetnici, Google OAuth, notifikacije, samostalna registracija firmi, automatizirano kreiranje webova, prilagodba pojedinačnih dizajna, ažuriranja postojećih termina i kompletna produkcijska zaštita. Ovo je početni projektni kod, ne gotov komercijalni sistem.
 
+## Autohaus API
+
+Javni API koristi slug firme:
+- `GET /api/public/{slug}/autohaus/vehicles`
+- `GET /api/public/{slug}/autohaus/vehicles/{id}`
+- `GET /api/public/{slug}/autohaus/parts`
+- `GET /api/public/{slug}/autohaus/workshop-services`
+- `POST /api/public/{slug}/autohaus/test-drives`
+- `POST /api/public/{slug}/autohaus/workshop-bookings` — prvi dolazak je uvijek dijagnostika; trajanje podešava administrator.
+- `POST /api/public/{slug}/autohaus/inquiries`
+
+Zaštićeni admin API (JWT CompanyAdmin, tenant ID iz tokena):
+- `GET /api/admin/autohaus/identity`
+- CRUD: `/vehicles`, `/parts`, `/workshop-services`
+- `GET /bookings`, `PATCH /bookings/{id}/status`
+- `GET /inquiries`, `PATCH /inquiries/{id}/status`
+
+U Super Admin panelu kreirajte firmu tipa `Autohaus`, npr. naziv `Autohaus Žiga`, slug `autohaus-ziga`, vremenska zona `Europe/Sarajevo`, pa dodajte CompanyAdmin korisnika. Kreiranje Autohaus firme automatski dodaje početnu uslugu dijagnostike. Svaki endpoint provjerava tip i aktivni status firme; admin upiti koriste CompanyId iz provjerenog JWT tokena.
+
 ## 1. Pokretanje baze i API-ja (Docker)
 
 Potrebni: Docker Desktop i Node.js **22.12+** (ili 20.19+). Angular 21 koristi TypeScript 5.9.
