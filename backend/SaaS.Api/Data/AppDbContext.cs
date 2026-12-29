@@ -19,6 +19,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BookingWorkingHour> WorkingHours => Set<BookingWorkingHour>();
     public DbSet<BookingTimeOff> TimeOff => Set<BookingTimeOff>();
     public DbSet<BookingAppointment> Appointments => Set<BookingAppointment>();
+    public DbSet<AutohausVehicle> AutohausVehicles => Set<AutohausVehicle>();
+    public DbSet<AutohausPart> AutohausParts => Set<AutohausPart>();
+    public DbSet<AutohausWorkshopService> AutohausWorkshopServices => Set<AutohausWorkshopService>();
+    public DbSet<AutohausBooking> AutohausBookings => Set<AutohausBooking>();
+    public DbSet<AutohausInquiry> AutohausInquiries => Set<AutohausInquiry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -51,6 +56,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<ShopOrderItem>().HasIndex(x => x.CompanyId);
         b.Entity<BookingService>().HasIndex(x => x.CompanyId);
         b.Entity<BookingEmployee>().HasIndex(x => x.CompanyId);
+        b.Entity<AutohausVehicle>().HasIndex(x => new { x.CompanyId, x.IsPublished });
+        b.Entity<AutohausVehicle>().Property(x => x.Price).HasPrecision(12, 2);
+        b.Entity<AutohausPart>().HasIndex(x => new { x.CompanyId, x.IsActive });
+        b.Entity<AutohausPart>().Property(x => x.Price).HasPrecision(12, 2);
+        b.Entity<AutohausWorkshopService>().HasIndex(x => new { x.CompanyId, x.IsActive });
+        b.Entity<AutohausWorkshopService>().Property(x => x.PriceFrom).HasPrecision(12, 2);
+        b.Entity<AutohausBooking>().HasIndex(x => new { x.CompanyId, x.StartUtc, x.Status });
+        b.Entity<AutohausInquiry>().HasIndex(x => new { x.CompanyId, x.CreatedAtUtc });
         b.Entity<Company>().Property(x => x.Type).HasConversion<string>();
         b.Entity<AppUser>().Property(x => x.Role).HasConversion<string>();
         b.Entity<ShopOrder>().Property(x => x.Status).HasConversion<string>();
