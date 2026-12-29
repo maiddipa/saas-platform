@@ -312,7 +312,9 @@ public static class AutohausEndpoints
         && (!r.PriceFrom.HasValue || ApiHelpers.ValidPrice(r.PriceFrom.Value))
         && (r.Description?.Length ?? 0) <= 2000;
 
-    private static bool ValidCurrency(string? currency) => string.IsNullOrWhiteSpace(currency) || System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Za-z]{3}$");\n\n    private static string NormalizeCurrency(string? currency) =>
+    private static bool ValidCurrency(string? currency) => string.IsNullOrWhiteSpace(currency) || System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Za-z]{3}$");
+
+    private static string NormalizeCurrency(string? currency) =>
         string.IsNullOrWhiteSpace(currency) ? "BAM" : currency.Trim().ToUpperInvariant();
 
     private static async Task<AutohausBooking?> CreateBooking(AppDbContext db, Guid companyId,
