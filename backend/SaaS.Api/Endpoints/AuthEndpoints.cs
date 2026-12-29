@@ -56,6 +56,14 @@ public static class AuthEndpoints
             if (await db.Companies.AnyAsync(c => c.Slug == slug)) return Results.Conflict(new { error = "Slug već postoji." });
             var company = new Company { Name = req.Name.Trim(), Slug = slug, Type = req.Type, Domain = req.Domain?.Trim(), TimeZoneId = tz };
             db.Companies.Add(company);
+            if (company.Type == CompanyType.Autohaus)
+            {
+                db.AutohausWorkshopServices.Add(new AutohausWorkshopService {
+                    CompanyId = company.Id, Name = "Početna dijagnostika",
+                    Description = "Obavezni prvi pregled vozila prije procjene potrebnih radova.",
+                    DurationMinutes = 60, IsDiagnostic = true, IsActive = true
+                });
+            }
             await db.SaveChangesAsync();
             return Results.Created($"/api/superadmin/companies/{company.Id}", company);
         });
