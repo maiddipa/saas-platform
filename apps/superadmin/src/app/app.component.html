@@ -18,12 +18,12 @@
   <div class="grid">
     <div class="panel metric"><strong>{{stats.companies}}</strong><span>Ukupno firmi</span></div>
     <div class="panel metric"><strong>{{stats.active}}</strong><span>Aktivne firme</span></div>
-    <div class="panel metric"><strong>{{stats.shops}} / {{stats.bookings}}</strong><span>Shop / Termini</span></div>
+    <div class="panel metric"><strong>{{stats.shops}} / {{stats.bookings}}</strong><span>Shop / Termini / Autohaus</span></div>
   </div>
   <div class="panel">
     <div class="heading"><div><h2>Firme</h2><p>Svaka firma ima vlastiti Angular web, ali zajednički API.</p></div></div>
     <div class="table-wrap"><table><thead><tr><th>Firma</th><th>Slug</th><th>Vrsta</th><th>Domena</th><th>Status</th><th>Akcija</th></tr></thead>
-    <tbody><tr *ngFor="let co of companies"><td><strong>{{co.name}}</strong></td><td>{{co.slug}}</td><td>{{co.type === 'Shop' ? 'Shop' : 'Termini'}}</td>
+    <tbody><tr *ngFor="let co of companies"><td><strong>{{co.name}}</strong></td><td>{{co.slug}}</td><td>{{co.type === 'Shop' ? 'Shop' : co.type === 'Booking' ? 'Termini' : 'Autohaus'}}</td>
       <td>{{co.domain || '—'}}</td><td><span class="tag" [class.off]="!co.isActive">{{co.isActive ? 'Aktivna' : 'Neaktivna'}}</span></td>
       <td><button class="btn small secondary" (click)="manageAdmins(co)">Administratori</button> <button class="btn small secondary" (click)="toggle(co)">{{co.isActive ? 'Deaktiviraj' : 'Aktiviraj'}}</button></td></tr></tbody></table>
     <p *ngIf="companies.length===0" class="empty">Još nema firmi. Kreirajte prvu ispod.</p></div>
@@ -57,7 +57,7 @@
       <h2 style="margin-bottom:20px">Nova firma</h2>
       <div class="field"><label>Naziv firme</label><input [(ngModel)]="company.name" name="name" required placeholder="npr. Frizerski salon Alma"></div>
       <div class="field"><label>Slug firme (jedinstven)</label><input [(ngModel)]="company.slug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="salon-alma"></div>
-      <div class="field"><label>Vrsta aplikacije</label><select [(ngModel)]="company.type" name="type"><option value="Shop">Internet prodavnica</option><option value="Booking">Zakazivanje termina</option></select></div>
+      <div class="field"><label>Vrsta aplikacije</label><select [(ngModel)]="company.type" name="type"><option value="Shop">Internet prodavnica</option><option value="Booking">Zakazivanje termina</option><option value="Autohaus">Auto-kuća</option></select></div>
       <div class="field"><label>Domena (opcionalno)</label><input [(ngModel)]="company.domain" name="domain" placeholder="salon-alma.ba"></div>
       <div class="field"><label>Vremenska zona</label><input [(ngModel)]="company.timeZoneId" name="tz" required></div>
       <button class="btn" [disabled]="busy">Kreiraj firmu</button>
