@@ -23,7 +23,7 @@ saas-platform/
 - **Autohaus:** odvojeni tenant za auto-kuće; katalog vozila, auto-dijelovi, radionica, probne vožnje, početna dijagnostika, upiti kupaca i administracija statusa. Rezervacije provjeravaju preklapanje termina u transakciji i PostgreSQL advisory locku.
 - **Odvajanje firmi:** `CompanyId` za admin API se čita iz provjerenog JWT tokena, nikada iz proizvoljnog parametra klijenta. Javni API dobija firmu preko jedinstvenog sluga, provjerava tip i aktivni status.
 
-**Šta još nije implementirano:** plaćanje karticom, fakture/pretplate, email/SMS podsjetnici, Google OAuth, notifikacije, samostalna registracija firmi, automatizirano kreiranje webova, prilagodba pojedinačnih dizajna, ažuriranja postojećih termina i kompletna produkcijska zaštita. Ovo je početni projektni kod, ne gotov komercijalni sistem.
+**Šta još nije implementirano:** Autohaus radno vrijeme i automatski obračun slobodnih termina, radni nalozi i evidencija popravki, plaćanje karticom, fakture/pretplate, email/SMS podsjetnici, Google OAuth, notifikacije, samostalna registracija firmi, automatizirano kreiranje webova, prilagodba pojedinačnih dizajna, ažuriranja postojećih termina i kompletna produkcijska zaštita. Ovo je početni projektni kod, ne gotov komercijalni sistem.
 
 ## Autohaus API
 
