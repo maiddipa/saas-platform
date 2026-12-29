@@ -162,5 +162,65 @@ using (var scope = app.Services.CreateScope())
     }
     else if (!await db.Users.AnyAsync(u => u.Role == UserRole.SuperAdmin))
         app.Logger.LogWarning("Nema Super Admin korisnika! Postavite Seed__SuperAdminEmail i Seed__SuperAdminPassword.");
+
+    // Idempotent Autohaus tenant and company-admin bootstrap.
+    var autohausSlug = builder.Configuration["Seed:AutohausCompanySlug"]?.Trim().ToLowerInvariant();
+    var autohausName = builder.Configuration["Seed:AutohausCompanyName"]?.Trim();
+    var autohausAdminEmail = builder.Configuration["Seed:AutohausAdminEmail"]?.Trim().ToLowerInvariant();
+    var autohausAdminPassword = builder.Configuration["Seed:AutohausAdminPassword"];
+    if (!string.IsNullOrWhiteSpace(autohausSlug) ||
+        !string.IsNullOrWhiteSpace(autohausAdminEmail) ||
+        !string.IsNullOrWhiteSpace(autohausAdminPassword))
+    {
+        if (string.IsNullOrWhiteSpace(autohausSlug) ||
+            string.IsNullOrWhiteSpace(autohausName) ||
+            string.IsNullOrWhiteSpace(autohausAdminEmail) ||
+            string.IsNullOrWhiteSpace(autohausAdminPassword))
+            throw new InvalidOperationException("Za Autohaus seed postavite Seed__AutohausCompanySlug, Seed__AutohausCompanyName, Seed__AutohausAdminEmail i Seed__AutohausAdminPassword.");
+        if (autohausAdminPassword.Length < 12)
+            throw new InvalidOperationException("Lozinka Autohaus administratora mora imati najmanje 12 znakova.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(autohausSlug, "^[a-z0-9]+(?:-[a-z0-9]+)*$"))
+            throw new InvalidOperationException("Seed__AutohausCompanySlug nije ispravan.");
+        if (!System.Net.Mail.MailAddress.TryCreate(autohausAdminEmail, out _))
+            throw new InvalidOperationException("Seed__AutohausAdminEmail nije ispravna email adresa.");
+
+        var autohausCompany = await db.Companies.FirstOrDefaultAsync(c => c.Slug == autohausSlug);
+        if (autohausCompany is null)
+        {
+            autohausCompany = new Company {
+                Name = autohausName, Slug = autohausSlug, Type = CompanyType.Autohaus,
+                TimeZoneId = "Europe/Berlin"
+            };
+            db.Companies.Add(autohausCompany);
+            await db.SaveChangesAsync();
+            app.Logger.LogInformation("Kreiran Autohaus tenant: {Slug}", autohausSlug);
+        }
+        else if (autohausCompany.Type != CompanyType.Autohaus)
+            throw new InvalidOperationException("Postojeći tenant sa zadanim slugom nije tipa Autohaus.");
+
+        if (!await db.AutohausWorkshopServices.AnyAsync(s => s.CompanyId == autohausCompany.Id && s.IsDiagnostic))
+        {
+            db.AutohausWorkshopServices.Add(new AutohausWorkshopService {
+                CompanyId = autohausCompany.Id, Name = "Početna dijagnostika",
+                Description = "Obavezni prvi pregled vozila prije procjene potrebnih radova.",
+                DurationMinutes = 60, IsDiagnostic = true, IsActive = true
+            });
+        }
+
+        var existingAdmin = await db.Users.FirstOrDefaultAsync(u => u.Email == autohausAdminEmail);
+        if (existingAdmin is null)
+        {
+            var autohausAdmin = new AppUser {
+                Email = autohausAdminEmail, PasswordHash = "",
+                CompanyId = autohausCompany.Id, Role = UserRole.CompanyAdmin
+            };
+            autohausAdmin.PasswordHash = Security.HashPassword(autohausAdmin, autohausAdminPassword);
+            db.Users.Add(autohausAdmin);
+            app.Logger.LogInformation("Kreiran Autohaus administrator za {Slug}: {Email}", autohausSlug, autohausAdminEmail);
+        }
+        else if (existingAdmin.CompanyId != autohausCompany.Id || existingAdmin.Role != UserRole.CompanyAdmin)
+            throw new InvalidOperationException("Email Autohaus administratora već pripada drugom korisniku ili tenant-u.");
+        await db.SaveChangesAsync();
+    }
 }
 app.Run();
