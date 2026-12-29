@@ -19,7 +19,8 @@ saas-platform/
 
 - **Super Admin:** email/lozinka, statistika, dodavanje firmi (`Shop`/`Booking`/`Autohaus`), aktiviranje/deaktiviranje, dodavanje admin korisnika.
 - **Shop:** javni katalog, korpa, narudžba pouzećem, cijene u KM, admin proizvoda (dodavanje/uređivanje/skrivanje), fotografija preko HTTPS URL-a ili opcionalno Cloudinary unsigned upload, pregled narudžbi i promjena statusa (`New`, `Shipped`, `Completed`, `Cancelled`).
-- **Termini:** javni odabir usluge/radnika/dana i slobodnog termina, rezervacija; admin usluga, radnika, radnog vremena, odsustava i otkazivanje termina. **Zabrana duplog zakazivanja** putem PostgreSQL advisory locka u transakciji.\n- **Autohaus:** odvojeni tenant za auto-kuće; katalog vozila, auto-dijelovi, radionica, probne vožnje, početna dijagnostika, upiti kupaca i administracija statusa. Rezervacije provjeravaju preklapanje termina u transakciji i PostgreSQL advisory locku.
+- **Termini:** javni odabir usluge/radnika/dana i slobodnog termina, rezervacija; admin usluga, radnika, radnog vremena, odsustava i otkazivanje termina. **Zabrana duplog zakazivanja** putem PostgreSQL advisory locka u transakciji.
+- **Autohaus:** odvojeni tenant za auto-kuće; katalog vozila, auto-dijelovi, radionica, probne vožnje, početna dijagnostika, upiti kupaca i administracija statusa. Rezervacije provjeravaju preklapanje termina u transakciji i PostgreSQL advisory locku.
 - **Odvajanje firmi:** `CompanyId` za admin API se čita iz provjerenog JWT tokena, nikada iz proizvoljnog parametra klijenta. Javni API dobija firmu preko jedinstvenog sluga, provjerava tip i aktivni status.
 
 **Šta još nije implementirano:** plaćanje karticom, fakture/pretplate, email/SMS podsjetnici, Google OAuth, notifikacije, samostalna registracija firmi, automatizirano kreiranje webova, prilagodba pojedinačnih dizajna, ažuriranja postojećih termina i kompletna produkcijska zaštita. Ovo je početni projektni kod, ne gotov komercijalni sistem.
