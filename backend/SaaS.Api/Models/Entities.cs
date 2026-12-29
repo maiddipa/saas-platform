@@ -1,6 +1,6 @@
 namespace SaaS.Api.Models;
 
-public enum CompanyType { Shop, Booking }
+public enum CompanyType { Shop, Booking, Autohaus }
 public enum UserRole { SuperAdmin, CompanyAdmin }
 public enum OrderStatus { New, Shipped, Completed, Cancelled }
 public enum AppointmentStatus { Pending, Confirmed, Cancelled }
