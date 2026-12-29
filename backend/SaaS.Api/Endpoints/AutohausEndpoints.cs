@@ -83,9 +83,13 @@ public static class AutohausEndpoints
                 || req.StartUtc > DateTime.UtcNow.AddDays(60))
                 return Results.BadRequest(new { error = "Provjerite kontakt podatke i odabrani termin." });
 
-            // Svaka prva rezervacija radionice je dijagnostika; trajanje početnog termina je 60 minuta.
-            var booking = await CreateBooking(db, company.Id, req.StartUtc, 60, "Workshop",
-                "Početna dijagnostika", req.CustomerName, req.CustomerPhone,
+            // Svaka prva rezervacija radionice je dijagnostika; trajanje podešava administrator.
+            var diagnostic = await db.AutohausWorkshopServices.AsNoTracking().FirstOrDefaultAsync(x =>
+                x.CompanyId == company.Id && x.IsDiagnostic && x.IsActive);
+            var diagnosticDuration = diagnostic?.DurationMinutes ?? 60;
+            var diagnosticName = diagnostic?.Name ?? "Početna dijagnostika";
+            var booking = await CreateBooking(db, company.Id, req.StartUtc, diagnosticDuration, "Workshop",
+                diagnosticName, req.CustomerName, req.CustomerPhone,
                 req.CustomerEmail, req.Message, null);
             if (booking is null) return Results.Conflict(new { error = "Termin je zauzet. Odaberite drugi termin." });
             return Results.Created($"/api/public/{slug}/autohaus/bookings/{booking.Id}",
@@ -295,11 +299,11 @@ public static class AutohausEndpoints
         && r.Year is >= 1950 and <= 2100 && r.MileageKm is >= 0 and <= 2_000_000
         && ApiHelpers.ValidName(r.Fuel, 40) && ApiHelpers.ValidName(r.Transmission, 40)
         && (!r.PowerKw.HasValue || r.PowerKw is > 0 and <= 2000)
-        && ApiHelpers.ValidPrice(r.Price) && ApiHelpers.ValidUrl(r.ImageUrl)
+        && ApiHelpers.ValidPrice(r.Price) && ValidCurrency(r.Currency) && ApiHelpers.ValidUrl(r.ImageUrl)
         && (r.Description?.Length ?? 0) <= 10000;
 
     private static bool ValidPart(PartRequest r) =>
-        ApiHelpers.ValidName(r.Name, 180) && ApiHelpers.ValidPrice(r.Price)
+        ApiHelpers.ValidName(r.Name, 180) && ApiHelpers.ValidPrice(r.Price) && ValidCurrency(r.Currency)
         && r.StockQuantity is >= 0 and <= 1_000_000 && ApiHelpers.ValidUrl(r.ImageUrl)
         && (r.Sku?.Length ?? 0) <= 80 && (r.Description?.Length ?? 0) <= 10000;
 
@@ -308,7 +312,7 @@ public static class AutohausEndpoints
         && (!r.PriceFrom.HasValue || ApiHelpers.ValidPrice(r.PriceFrom.Value))
         && (r.Description?.Length ?? 0) <= 2000;
 
-    private static string NormalizeCurrency(string? currency) =>
+    private static bool ValidCurrency(string? currency) => string.IsNullOrWhiteSpace(currency) || System.Text.RegularExpressions.Regex.IsMatch(currency, "^[A-Za-z]{3}$");\n\n    private static string NormalizeCurrency(string? currency) =>
         string.IsNullOrWhiteSpace(currency) ? "BAM" : currency.Trim().ToUpperInvariant();
 
     private static async Task<AutohausBooking?> CreateBooking(AppDbContext db, Guid companyId,
