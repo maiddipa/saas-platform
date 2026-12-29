@@ -4,9 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorText } from './api';
 
-interface Company { id:string; name:string; slug:string; type:'Shop'|'Booking'; domain?:string; isActive:boolean; createdAtUtc:string; }
+interface Company { id:string; name:string; slug:string; type:'Shop'|'Booking'|'Autohaus'; domain?:string; isActive:boolean; createdAtUtc:string; }
 interface CompanyAdmin { id:string; email:string; companyId:string; }
-interface Stats { companies:number; active:number; shops:number; bookings:number; }
+interface Stats { companies:number; active:number; shops:number; bookings:number; autohaus:number; }
 @Component({
   selector: 'app-root', standalone: true, imports:[CommonModule,FormsModule,CompanyEmailComponent],
   templateUrl: './app.component.html'
@@ -17,8 +17,8 @@ export class AppComponent implements OnInit {
   email = ''; password = '';
   busy = false; error = ''; notice = '';
   companies: Company[] = [];
-  stats: Stats = {companies:0,active:0,shops:0,bookings:0};
-  company = {name:'',slug:'',type:'Shop' as 'Shop'|'Booking',domain:'',timeZoneId:'Europe/Sarajevo'};
+  stats: Stats = {companies:0,active:0,shops:0,bookings:0,autohaus:0};
+  company = {name:'',slug:'',type:'Autohaus' as 'Shop'|'Booking'|'Autohaus',domain:'',timeZoneId:'Europe/Sarajevo'};
   selectedCompanyId = ''; adminEmail = ''; adminPassword = '';
   managingCompany: Company | null = null;
   companyAdmins: CompanyAdmin[] = [];
@@ -46,7 +46,7 @@ export class AppComponent implements OnInit {
     this.clearMessages(); this.busy = true;
     this.api.post<Company>('/api/superadmin/companies', this.company).subscribe({next: (co) => {
       this.busy = false; this.notice = `Firma ${co.name} je kreirana.`;
-      this.company = {name:'',slug:'',type:'Shop',domain:'',timeZoneId:'Europe/Sarajevo'};
+      this.company = {name:'',slug:'',type:'Autohaus',domain:'',timeZoneId:'Europe/Sarajevo'};
       this.selectedCompanyId = co.id; this.refresh();
     },error:e=>{this.busy=false;this.error=errorText(e);}});
   }
