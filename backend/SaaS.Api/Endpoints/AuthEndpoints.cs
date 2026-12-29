@@ -39,7 +39,8 @@ public static class AuthEndpoints
             companies = await db.Companies.CountAsync(),
             active = await db.Companies.CountAsync(x => x.IsActive),
             shops = await db.Companies.CountAsync(x => x.Type == CompanyType.Shop),
-            bookings = await db.Companies.CountAsync(x => x.Type == CompanyType.Booking)
+            bookings = await db.Companies.CountAsync(x => x.Type == CompanyType.Booking),
+            autohaus = await db.Companies.CountAsync(x => x.Type == CompanyType.Autohaus)
         }));
         admin.MapGet("/companies", async (AppDbContext db) => Results.Ok(await db.Companies.OrderByDescending(c => c.CreatedAtUtc).ToListAsync()));
         admin.MapPost("/companies", async (CompanyRequest req, AppDbContext db) =>
